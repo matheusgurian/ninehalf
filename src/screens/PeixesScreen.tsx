@@ -44,87 +44,88 @@ const PeixeForm = memo(({ formState, onFormChange }: PeixeFormProps) => {
   return (
     <View style={styles.formContainer}>
       <View style={styles.inputWrapper}>
-        <Text style={styles.inputLabel}>Nome Popular *</Text>
+        <Text style={styles.inputLabel}>Modelo (Silhueta) *</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="fish" size={20} color="#0EA5E9" style={styles.inputIcon} />
+          <Ionicons name="footsteps-outline" size={20} color="#0EA5E9" style={styles.inputIcon} />
           <TextInput 
             style={styles.input} 
-            placeholder="Ex: Tilápia" 
+            placeholder="Ex: Air Jordan 1 High" 
             value={formState.nomePopular} 
             onChangeText={v => onFormChange('nomePopular', v)}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
       
       <View style={styles.inputWrapper}>
-        <Text style={styles.inputLabel}>Nome Científico</Text>
+        <Text style={styles.inputLabel}>Colorway (Cor)</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="school" size={20} color="#0EA5E9" style={styles.inputIcon} />
+          <Ionicons name="color-palette-outline" size={20} color="#8B5CF6" style={styles.inputIcon} />
           <TextInput 
             style={styles.input} 
-            placeholder="Ex: Oreochromis niloticus" 
+            placeholder="Ex: Chicago / Lost & Found" 
             value={formState.nomeCientifico} 
             onChangeText={v => onFormChange('nomeCientifico', v)}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
       
       <View style={styles.inputWrapper}>
-        <Text style={styles.inputLabel}>Família</Text>
+        <Text style={styles.inputLabel}>Marca</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="leaf" size={20} color="#0EA5E9" style={styles.inputIcon} />
+          <Ionicons name="pricetag-outline" size={20} color="#F59E0B" style={styles.inputIcon} />
           <TextInput 
             style={styles.input} 
-            placeholder="Ex: Cichlidae" 
+            placeholder="Ex: Nike, Adidas, Yeezy" 
             value={formState.familia} 
             onChangeText={v => onFormChange('familia', v)}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.conditionsRow}>
         <View style={[styles.inputWrapper, { flex: 1 }]}>
-          <Text style={styles.inputLabel}>Temperatura</Text>
+          <Text style={styles.inputLabel}>Grade (Tamanhos)</Text>
           <View style={styles.inputWithIcon}>
-            <Ionicons name="thermometer" size={20} color="#0EA5E9" style={styles.inputIcon} />
+            <Ionicons name="resize-outline" size={20} color="#10B981" style={styles.inputIcon} />
             <TextInput 
               style={styles.input} 
-              placeholder="24-28°C" 
+              placeholder="Ex: 38-44" 
               value={formState.temperaturaIdeal} 
               onChangeText={v => onFormChange('temperaturaIdeal', v)}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#64748B"
             />
           </View>
         </View>
         
         <View style={[styles.inputWrapper, { flex: 1 }]}>
-          <Text style={styles.inputLabel}>pH Ideal</Text>
+          <Text style={styles.inputLabel}>Preço Base (R$)</Text>
           <View style={styles.inputWithIcon}>
-            <Ionicons name="water" size={20} color="#0EA5E9" style={styles.inputIcon} />
+            <Ionicons name="cash-outline" size={20} color="#10B981" style={styles.inputIcon} />
             <TextInput 
               style={styles.input} 
-              placeholder="6.5-7.5" 
+              placeholder="0.00" 
               value={formState.phIdeal} 
               onChangeText={v => onFormChange('phIdeal', v)}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#64748B"
+              keyboardType="numeric"
             />
           </View>
         </View>
       </View>
 
       <View style={styles.inputWrapper}>
-        <Text style={styles.inputLabel}>Observações</Text>
+        <Text style={styles.inputLabel}>Detalhes do Modelo</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="document-text" size={20} color="#0EA5E9" style={styles.inputIcon} />
+          <Ionicons name="document-text-outline" size={20} color="#64748B" style={styles.inputIcon} />
           <TextInput 
             style={[styles.input, styles.textArea]} 
-            placeholder="Informações adicionais sobre a espécie..." 
+            placeholder="Materiais, ano de lançamento, collab..." 
             value={formState.observacoes} 
             onChangeText={v => onFormChange('observacoes', v)}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
             multiline
             numberOfLines={4}
             textAlignVertical="top"
@@ -199,32 +200,32 @@ export default function PeixesScreen() {
   
   const handleAddOrUpdatePeixe = async () => {
     if (!formState.nomePopular.trim()) {
-      return Alert.alert("Atenção", "O nome popular é obrigatório.");
+      return Alert.alert("Atenção", "O nome do modelo é obrigatório.");
     }
     if (!user) return;
 
     try {
       if (currentPeixe) {
         await update(ref(database, `users/${user.uid}/peixes/${currentPeixe.id}`), formState);
-        Alert.alert("Sucesso", "Espécie atualizada!");
+        Alert.alert("Sucesso", "Modelo atualizado!");
       } else {
         await set(push(ref(database, `users/${user.uid}/peixes`)), formState);
-        Alert.alert("Sucesso", "Espécie adicionada!");
+        Alert.alert("Sucesso", "Modelo adicionado ao catálogo!");
       }
       setIsAddOrEditModalVisible(false);
     } catch (error) { 
-      Alert.alert("Erro", "Não foi possível salvar a espécie."); 
+      Alert.alert("Erro", "Não foi possível salvar o modelo."); 
     }
   };
 
   const handleDeletePeixe = async () => {
     if (passwordInput !== ADMIN_PASSWORD) {
-      return Alert.alert("Falha", "Senha incorreta.");
+      return Alert.alert("Falha", "Senha administrativa incorreta.");
     }
     if (!user || !currentPeixe) return;
     try {
       await remove(ref(database, `users/${user.uid}/peixes/${currentPeixe.id}`));
-      Alert.alert("Sucesso", "Espécie excluída.");
+      Alert.alert("Sucesso", "Modelo removido do catálogo.");
       setIsDeleteModalVisible(false);
       setPasswordInput('');
     } catch (error) { 
@@ -236,7 +237,7 @@ export default function PeixesScreen() {
     <View style={styles.peixeCard}>
       <View style={styles.cardHeader}>
         <View style={styles.cardIcon}>
-          <Ionicons name="fish" size={28} color="#0EA5E9" />
+          <Ionicons name="footsteps" size={24} color="#fff" />
         </View>
         <View style={styles.cardTitleContainer}>
           <Text style={styles.cardTitle}>{item.nomePopular}</Text>
@@ -244,35 +245,32 @@ export default function PeixesScreen() {
             <Text style={styles.cardSubtitle}>{item.nomeCientifico}</Text>
           ) : null}
         </View>
+        <View style={styles.brandBadge}>
+            <Text style={styles.brandBadgeText}>{item.familia || 'GERAL'}</Text>
+        </View>
       </View>
       
       <View style={styles.cardDivider} />
       
       <View style={styles.cardDetails}>
-        {item.familia ? (
-          <View style={styles.detailRow}>
-            <Ionicons name="leaf-outline" size={16} color="#64748B" />
-            <Text style={styles.detailLabel}>Família:</Text>
-            <Text style={styles.detailValue}>{item.familia}</Text>
+        <View style={styles.detailRow}>
+          <View style={styles.detailItem}>
+            <Ionicons name="resize-outline" size={14} color="#64748B" />
+            <Text style={styles.detailLabel}>Grade:</Text>
+            <Text style={styles.detailValue}>{item.temperaturaIdeal || 'N/A'}</Text>
           </View>
-        ) : null}
-        
-        <View style={styles.detailRow}>
-          <Ionicons name="thermometer-outline" size={16} color="#64748B" />
-          <Text style={styles.detailLabel}>Temperatura:</Text>
-          <Text style={styles.detailValue}>{item.temperaturaIdeal}</Text>
-        </View>
-        
-        <View style={styles.detailRow}>
-          <Ionicons name="water-outline" size={16} color="#64748B" />
-          <Text style={styles.detailLabel}>pH:</Text>
-          <Text style={styles.detailValue}>{item.phIdeal}</Text>
+          
+          <View style={styles.detailItem}>
+            <Ionicons name="cash-outline" size={14} color="#10B981" />
+            <Text style={styles.detailLabel}>Ref:</Text>
+            <Text style={[styles.detailValue, {color: '#10B981'}]}>R$ {item.phIdeal || '0.00'}</Text>
+          </View>
         </View>
         
         {item.observacoes ? (
           <View style={styles.observacoesContainer}>
-            <Text style={styles.observacoesLabel}>Observações</Text>
-            <Text style={styles.observacoesText}>{item.observacoes}</Text>
+            <Text style={styles.observacoesLabel}>DETALHES</Text>
+            <Text style={styles.observacoesText} numberOfLines={2}>{item.observacoes}</Text>
           </View>
         ) : null}
       </View>
@@ -282,16 +280,18 @@ export default function PeixesScreen() {
           style={({ pressed }) => [styles.editButton, pressed && styles.pressed]} 
           onPress={() => openEditModal(item)}
         >
-          <Ionicons name="create-outline" size={18} color="#fff" />
-          <Text style={styles.actionButtonText}>Editar</Text>
+          <Ionicons name="create-outline" size={16} color="#F59E0B" />
+          <Text style={styles.editButtonText}>Editar</Text>
         </Pressable>
         
+        <View style={styles.actionDivider} />
+
         <Pressable 
           style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]} 
           onPress={() => openDeleteModal(item)}
         >
-          <Ionicons name="trash-outline" size={18} color="#fff" />
-          <Text style={styles.actionButtonText}>Excluir</Text>
+          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+          <Text style={styles.deleteButtonText}>Excluir</Text>
         </Pressable>
       </View>
     </View>
@@ -303,51 +303,53 @@ export default function PeixesScreen() {
     <ImageBackground 
       source={require('../../assets/images/logo.jpg')}
       style={styles.background}
-      blurRadius={5}
+      blurRadius={10}
     >
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <View style={styles.overlay} />
       
-      <Animated.ScrollView 
-        style={[styles.container, { opacity: fadeAnim }]}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
+      <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Espécies</Text>
-          <Text style={styles.subtitle}>
-            {peixes.length} {peixes.length === 1 ? 'espécie cadastrada' : 'espécies cadastradas'}
-          </Text>
+          <View>
+            <Text style={styles.title}>Catálogo</Text>
+            <Text style={styles.subtitle}>
+              {peixes.length} {peixes.length === 1 ? 'modelo cadastrado' : 'modelos cadastrados'}
+            </Text>
+          </View>
+          <Pressable 
+            style={({ pressed }) => [styles.addButton, pressed && styles.pressed]} 
+            onPress={openAddModal}
+          >
+            <Ionicons name="add" size={24} color="#fff" />
+          </Pressable>
         </View>
-
-        <Pressable 
-          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]} 
-          onPress={openAddModal}
-        >
-          <Ionicons name="add-circle-outline" size={24} color="#fff" />
-          <Text style={styles.addButtonText}>Nova Espécie</Text>
-        </Pressable>
 
         {peixes.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconContainer}>
-              <Ionicons name="fish-outline" size={64} color="rgba(255,255,255,0.3)" />
+              <Ionicons name="pricetags-outline" size={56} color="rgba(255,255,255,0.2)" />
             </View>
-            <Text style={styles.emptyTitle}>Nenhuma espécie cadastrada</Text>
+            <Text style={styles.emptyTitle}>Catálogo vazio</Text>
             <Text style={styles.emptyText}>
-              Adicione espécies de peixes para gerenciar melhor sua produção
+              Cadastre os modelos de sneakers que você trabalha.
             </Text>
+            <Pressable 
+                style={styles.emptyButton} 
+                onPress={openAddModal}
+            >
+                <Text style={styles.emptyButtonText}>Adicionar Modelo</Text>
+            </Pressable>
           </View>
         ) : (
           <FlatList 
             data={peixes} 
             renderItem={renderItem} 
             keyExtractor={item => item.id}
-            scrollEnabled={false}
+            showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContainer}
           />
         )}
-      </Animated.ScrollView>
+      </Animated.View>
 
       {/* MODAL ADICIONAR/EDITAR */}
       <Modal 
@@ -356,7 +358,6 @@ export default function PeixesScreen() {
         animationType="slide"
       >
         <View style={styles.modalBackground}>
-          <StatusBar barStyle="dark-content" />
           <KeyboardAvoidingView 
             behavior={Platform.OS === "ios" ? "padding" : "height"} 
             style={{ flex: 1 }}
@@ -368,17 +369,17 @@ export default function PeixesScreen() {
               <View style={styles.modalHeader}>
                 <View>
                   <Text style={styles.modalTitle}>
-                    {currentPeixe ? 'Editar Espécie' : 'Nova Espécie'}
+                    {currentPeixe ? 'Editar Modelo' : 'Novo Modelo'}
                   </Text>
                   <Text style={styles.modalSubtitle}>
-                    {currentPeixe ? 'Atualize as informações' : 'Preencha os dados da espécie'}
+                    {currentPeixe ? 'Atualize os dados do sneaker' : 'Preencha os detalhes do produto'}
                   </Text>
                 </View>
                 <Pressable 
                   style={styles.closeButton} 
                   onPress={() => setIsAddOrEditModalVisible(false)}
                 >
-                  <Ionicons name="close" size={24} color="#64748B" />
+                  <Ionicons name="close" size={24} color="#fff" />
                 </Pressable>
               </View>
 
@@ -399,7 +400,7 @@ export default function PeixesScreen() {
                   >
                     <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
                     <Text style={styles.saveButtonText}>
-                      {currentPeixe ? 'Atualizar' : 'Salvar'}
+                      {currentPeixe ? 'Salvar' : 'Cadastrar'}
                     </Text>
                   </Pressable>
                 </View>
@@ -419,28 +420,24 @@ export default function PeixesScreen() {
         <View style={styles.deleteModalContainer}>
           <View style={styles.deleteModalContent}>
             <View style={styles.deleteModalIcon}>
-              <Ionicons name="warning-outline" size={56} color="#EF4444" />
+              <Ionicons name="alert-circle" size={32} color="#EF4444" />
             </View>
             
-            <Text style={styles.deleteModalTitle}>Confirmar Exclusão</Text>
+            <Text style={styles.deleteModalTitle}>Remover Modelo</Text>
             
             <Text style={styles.deleteModalText}>
-              Deseja excluir <Text style={styles.deleteModalHighlight}>"{currentPeixe?.nomePopular}"</Text>?
+              Tem certeza que deseja excluir o modelo <Text style={styles.deleteModalHighlight}>"{currentPeixe?.nomePopular}"</Text>?
             </Text>
             
-            <Text style={styles.deleteModalWarning}>
-              Digite a senha de administrador para confirmar.
-            </Text>
-
             <View style={styles.passwordInputContainer}>
               <Ionicons name="lock-closed-outline" size={20} color="#64748B" style={styles.inputIcon} />
               <TextInput 
                 style={styles.passwordInput}
-                placeholder="Senha de administrador"
+                placeholder="Senha Administrativa"
                 secureTextEntry
                 value={passwordInput}
                 onChangeText={setPasswordInput}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#64748B"
               />
             </View>
 
@@ -459,8 +456,7 @@ export default function PeixesScreen() {
                 style={({ pressed }) => [styles.confirmDeleteButton, pressed && styles.pressed]} 
                 onPress={handleDeletePeixe}
               >
-                <Ionicons name="trash-outline" size={18} color="#fff" />
-                <Text style={styles.confirmDeleteButtonText}>Excluir</Text>
+                <Text style={styles.confirmDeleteButtonText}>Confirmar</Text>
               </Pressable>
             </View>
           </View>
@@ -471,158 +467,197 @@ export default function PeixesScreen() {
 }
 
 const styles = StyleSheet.create({
-  background: { flex: 1 },
+  background: { 
+    flex: 1,
+    backgroundColor: '#0A0F1E', 
+  },
   overlay: { 
     ...StyleSheet.absoluteFillObject, 
-    backgroundColor: 'rgba(15, 23, 42, 0.92)' 
+    backgroundColor: 'rgba(10, 15, 30, 0.92)' 
   },
   container: { flex: 1 },
-  scrollContent: { 
-    paddingBottom: 40 
-  },
+  
+  // Header
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 40) + 20,
-    paddingBottom: 24,
+    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 40) + 10,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: '#0A0F1E',
   },
   title: {
-    fontSize: 32,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: '900',
     color: '#fff',
-    marginBottom: 8,
+    letterSpacing: 0.5,
   },
   subtitle: {
-    fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 14,
+    color: '#94A3B8',
+    marginTop: 2,
     fontWeight: '500',
   },
   addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#0EA5E9',
-    marginHorizontal: 20,
-    paddingVertical: 16,
+    width: 44,
+    height: 44,
     borderRadius: 12,
-    marginBottom: 24,
-    gap: 8,
+    backgroundColor: '#0EA5E9',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: "#0EA5E9",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
-  addButtonText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 16,
-  },
+
+  // List
   listContainer: {
-    paddingHorizontal: 20,
+    padding: 20,
+    paddingBottom: 40,
   },
   peixeCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: '#1E293B',
     borderRadius: 16,
-    padding: 20,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
+    overflow: 'hidden',
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    padding: 16,
   },
   cardIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#E0F2FE',
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: '#0EA5E9',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    marginRight: 12,
   },
   cardTitleContainer: {
     flex: 1,
   },
   cardTitle: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 4,
+    color: '#fff',
+    marginBottom: 2,
   },
   cardSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    fontStyle: 'italic',
+    fontSize: 13,
+    color: '#94A3B8',
+    fontWeight: '500',
+  },
+  brandBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  brandBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#E2E8F0',
+    textTransform: 'uppercase',
   },
   cardDivider: {
     height: 1,
-    backgroundColor: '#E2E8F0',
-    marginBottom: 16,
+    backgroundColor: 'rgba(255,255,255,0.05)',
   },
   cardDetails: {
-    gap: 12,
-    marginBottom: 16,
+    padding: 16,
+    paddingTop: 12,
   },
   detailRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  detailItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   detailLabel: {
-    fontSize: 14,
-    color: '#64748B',
-    fontWeight: '500',
+    fontSize: 12,
+    color: '#94A3B8',
+    fontWeight: '600',
+    textTransform: 'uppercase',
   },
   detailValue: {
     fontSize: 14,
-    color: '#0F172A',
-    fontWeight: '600',
+    color: '#fff',
+    fontWeight: '700',
   },
   observacoesContainer: {
-    backgroundColor: '#F1F5F9',
-    padding: 12,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    padding: 10,
     borderRadius: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: '#0EA5E9',
     marginTop: 4,
   },
   observacoesLabel: {
-    fontSize: 12,
-    color: '#475569',
+    fontSize: 10,
+    color: '#64748B',
     fontWeight: '700',
-    marginBottom: 6,
-    textTransform: 'uppercase',
+    marginBottom: 4,
     letterSpacing: 0.5,
   },
   observacoesText: {
-    fontSize: 14,
-    color: '#64748B',
-    lineHeight: 20,
+    fontSize: 13,
+    color: '#CBD5E1',
+    lineHeight: 18,
   },
   cardActions: {
     flexDirection: 'row',
-    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
   },
   editButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F59E0B',
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: 14,
     gap: 6,
+  },
+  editButtonText: {
+    color: '#F59E0B',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  actionDivider: {
+    width: 1,
+    backgroundColor: 'rgba(255,255,255,0.05)',
   },
   deleteButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EF4444',
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: 14,
     gap: 6,
   },
-  actionButtonText: {
+  actionButtonText: { // Legacy support
     color: '#fff',
     fontWeight: '700',
     fontSize: 15,
   },
+  deleteButtonText: {
+    color: '#EF4444',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+
+  // Empty State
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -630,31 +665,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyIconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.05)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
   emptyTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     color: '#fff',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   emptyText: {
-    fontSize: 15,
-    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 14,
+    color: '#94A3B8',
     textAlign: 'center',
     lineHeight: 22,
+    marginBottom: 24,
+  },
+  emptyButton: {
+    backgroundColor: 'rgba(14, 165, 233, 0.15)',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(14, 165, 233, 0.3)',
+  },
+  emptyButtonText: {
+    color: '#0EA5E9',
+    fontWeight: '700',
+    fontSize: 14,
   },
   
   // MODAL STYLES
   modalBackground: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0F172A',
   },
   modalContainer: {
     flex: 1,
@@ -669,35 +718,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 40) + 20,
     paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
   modalTitle: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 6,
+    color: '#fff',
+    marginBottom: 4,
   },
   modalSubtitle: {
-    fontSize: 15,
-    color: '#64748B',
+    fontSize: 14,
+    color: '#94A3B8',
   },
   closeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F1F5F9',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   modalCard: {
-    backgroundColor: '#fff',
-    marginHorizontal: 20,
-    padding: 24,
-    borderRadius: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    backgroundColor: '#1E293B',
+    marginHorizontal: 16,
+    marginTop: 20,
+    padding: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   formContainer: {
     gap: 20,
@@ -706,9 +755,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   inputLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#475569',
+    color: '#94A3B8',
+    marginLeft: 4,
   },
   conditionsRow: {
     flexDirection: 'row',
@@ -717,23 +767,23 @@ const styles = StyleSheet.create({
   inputWithIcon: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0F172A',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 16,
+    borderColor: '#334155',
+    paddingHorizontal: 12,
   },
   inputIcon: {
-    marginRight: 12,
+    marginRight: 8,
   },
   input: {
     flex: 1,
     paddingVertical: 14,
     fontSize: 15,
-    color: '#0F172A',
+    color: '#fff',
   },
   textArea: {
-    minHeight: 100,
+    minHeight: 80,
     paddingTop: 14,
     paddingBottom: 14,
   },
@@ -746,17 +796,17 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#334155',
     paddingVertical: 16,
     borderRadius: 12,
   },
   cancelButtonText: {
-    color: '#64748B',
+    color: '#E2E8F0',
     fontWeight: '700',
-    fontSize: 16,
+    fontSize: 15,
   },
   saveButton: {
-    flex: 1,
+    flex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -768,7 +818,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: '#fff',
     fontWeight: '700',
-    fontSize: 16,
+    fontSize: 15,
   },
   
   // DELETE MODAL
@@ -776,67 +826,62 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.8)',
     padding: 20,
   },
   deleteModalContent: {
-    backgroundColor: 'white',
+    backgroundColor: '#1E293B',
     borderRadius: 20,
-    padding: 28,
+    padding: 24,
     width: '100%',
     maxWidth: 400,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   deleteModalIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#FEE2E2',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   deleteModalTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 12,
+    color: '#fff',
+    marginBottom: 8,
     textAlign: 'center',
   },
   deleteModalText: {
-    fontSize: 15,
-    color: '#475569',
+    fontSize: 14,
+    color: '#94A3B8',
     textAlign: 'center',
-    marginBottom: 8,
-    lineHeight: 22,
+    marginBottom: 20,
+    lineHeight: 20,
   },
   deleteModalHighlight: {
     fontWeight: '700',
-    color: '#0F172A',
-  },
-  deleteModalWarning: {
-    fontSize: 13,
-    color: '#64748B',
-    textAlign: 'center',
-    marginBottom: 24,
-    lineHeight: 20,
+    color: '#F59E0B',
   },
   passwordInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
     marginBottom: 24,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0F172A',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 16,
+    borderColor: '#334155',
+    paddingHorizontal: 12,
   },
   passwordInput: {
     flex: 1,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: '#0F172A',
+    paddingVertical: 12,
+    fontSize: 14,
+    color: '#fff',
   },
   deleteModalButtons: {
     flexDirection: 'row',
@@ -847,14 +892,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#334155',
     paddingVertical: 14,
     borderRadius: 12,
   },
   cancelDeleteButtonText: {
-    color: '#64748B',
+    color: '#E2E8F0',
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 14,
   },
   confirmDeleteButton: {
     flex: 1,
@@ -869,7 +914,7 @@ const styles = StyleSheet.create({
   confirmDeleteButtonText: {
     color: '#fff',
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 14,
   },
   pressed: {
     opacity: 0.7,

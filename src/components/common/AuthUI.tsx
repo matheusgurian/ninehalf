@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient'; // <-- IMPORTADO PARA USAR O GRADIENTE
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -24,7 +24,6 @@ interface AuthButtonProps {
   onPress: () => void;
   loading?: boolean;
   icon: any;
-  // CORRIGIDO: O tipo agora especifica que são no mínimo 2 cores, resolvendo o erro.
   gradientColors: [string, string];
 }
 
@@ -39,7 +38,7 @@ interface SwitchAuthLinkProps {
 export const InputField = ({ label, icon, value, onChangeText, placeholder, secureTextEntry, keyboardType, error, errorMessage, children, maxLength, autoCapitalize }: InputFieldProps) => (
   <View style={styles.inputWrapper}>
     <Text style={styles.inputLabel}>
-      <Ionicons name={icon} size={14} color="#334155" /> {label}
+      <Ionicons name={icon} size={14} color="#475569" /> {label}
     </Text>
     <View style={[
       styles.inputContainer,
@@ -71,8 +70,9 @@ export const AuthButton = ({ title, onPress, loading, icon, gradientColors }: Au
   <>
     {loading ? (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#0EA5E9" />
-        <Text style={styles.loadingText}>{title}...</Text>
+        {/* Spinner atualizado para a cor da marca (Laranja) */}
+        <ActivityIndicator size="large" color="#F59E0B" />
+        <Text style={styles.loadingText}>Processando...</Text>
       </View>
     ) : (
       <Pressable
@@ -102,7 +102,7 @@ export const AuthButton = ({ title, onPress, loading, icon, gradientColors }: Au
 export const SwitchAuthLink = ({ mainText, linkText, onPress }: SwitchAuthLinkProps) => (
   <View style={styles.switchContainer}>
     <Text style={styles.switchText}>{mainText} </Text>
-    <Pressable onPress={onPress}>
+    <Pressable onPress={onPress} hitSlop={10}>
       <Text style={styles.switchLink}>{linkText}</Text>
     </Pressable>
   </View>
@@ -114,18 +114,20 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   inputLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "700",
-    color: "#334155",
-    marginBottom: 8,
+    color: "#475569",
+    marginBottom: 6,
     marginLeft: 4,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: "#F8FAFC",
-    borderRadius: 16,
-    borderWidth: 2,
+    borderRadius: 14, // Refinado para combinar com o novo design
+    borderWidth: 1.5,
     borderColor: "#E2E8F0",
     paddingHorizontal: 16,
   },
@@ -138,6 +140,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 15,
     color: "#0F172A",
+    fontWeight: '500',
   },
   errorContainer: {
     flexDirection: 'row',
@@ -162,14 +165,14 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   actionButton: {
-    borderRadius: 18,
+    borderRadius: 16,
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#F59E0B", // Sombra sutilmente colorida
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.2,
     shadowRadius: 10,
     overflow: 'hidden',
-    marginTop: 10,
+    marginTop: 12,
   },
   buttonPressed: {
     opacity: 0.9,
@@ -186,7 +189,8 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     fontSize: 16,
     letterSpacing: 0.5,
-    marginRight: 8,
+    marginRight: 10,
+    textTransform: 'uppercase',
   },
   buttonIconContainer: {
     backgroundColor: "rgba(255, 255, 255, 0.2)",
@@ -200,7 +204,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 24,
+    marginTop: 28,
   },
   switchText: {
     color: "#64748B",
@@ -208,9 +212,8 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   switchLink: {
-    color: "#0EA5E9",
+    color: "#D97706", // Laranja Escuro para contraste no fundo branco
     fontSize: 14,
     fontWeight: "800",
   },
 });
-

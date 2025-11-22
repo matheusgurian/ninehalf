@@ -3,23 +3,22 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getDatabase } from "firebase/database";
 
-// Your web app's Firebase configuration
+// Configuração do Firebase para o projeto Nine Half
 const firebaseConfig = {
-  apiKey: "AIzaSyB5VNyyQ1fny44O1Yd2B1tJy5li7KXl9GQ",
-  authDomain: "piscicultura-app-244f6.firebaseapp.com",
-  databaseURL: "https://piscicultura-app-244f6-default-rtdb.firebaseio.com",
-  projectId: "piscicultura-app-244f6",
-  storageBucket: "piscicultura-app-244f6.appspot.com",
-  messagingSenderId: "758916070691",
-  appId: "1:758916070691:web:ce934ac8c5469a2083a096"
+  apiKey: "AIzaSyBq4irKttBfZTh0QL6FkHAyT1wVBohKTMc",
+  authDomain: "ninehalf-febea.firebaseapp.com",
+  databaseURL: "https://ninehalf-febea-default-rtdb.firebaseio.com",
+  projectId: "ninehalf-febea",
+  storageBucket: "ninehalf-febea.firebasestorage.app",
+  messagingSenderId: "209021234569",
+  appId: "1:209021234569:web:33f69ae2441bb9ea82c558"
 };
 
-
-// Initialize Firebase
+// Inicializa o Firebase
 const app = initializeApp(firebaseConfig);
 
+// Exporta os serviços de Autenticação e Banco de Dados para uso no app
 export const auth = getAuth(app);
 export const database = getDatabase(app);
 
 export default app;
-

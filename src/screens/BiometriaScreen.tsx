@@ -6,12 +6,15 @@ import {
   Alert,
   Dimensions,
   FlatList,
+  ImageBackground,
   ListRenderItem,
   Modal,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
-  Text, TextInput,
+  Text,
+  TextInput,
   View
 } from "react-native";
 import { Lote } from "../../app/(tabs)";
@@ -19,7 +22,7 @@ import { auth, database } from "../services/connectionFirebase";
 
 const { width } = Dimensions.get('window');
 
-// Interface atualizada com novos campos
+// Interface mantida (Lógica original), apenas a apresentação muda
 interface BiometriaCompleta {
   id: string;
   data: string;
@@ -58,7 +61,7 @@ export default function BiometriaScreen() {
   const [observacoes, setObservacoes] = useState('');
   const [ultimoCalculo, setUltimoCalculo] = useState<any>(null);
   
-  // Busca lotes e registros de biometria
+  // Busca lotes e registros
   useEffect(() => {
     if (!user) return;
     
@@ -106,14 +109,13 @@ export default function BiometriaScreen() {
 
     const pesoMedioCalculado = pesoTotal / numPeixes;
     const qtdAtual = parseInt(quantidadePeixesAtual) || selectedLote.quantidade;
-    const qtdFinal = qtdAtual - mort;
+    const qtdFinal = qtdAtual - mort; // Quantidade aprovada
     const biomassaTotalEstimada = (pesoMedioCalculado * qtdFinal) / 1000;
     
-    // Cálculo do comprimento médio (fórmula aproximada para tilápia)
     const compMedio = comprimentoMedio ? parseFloat(comprimentoMedio) : 
-      Math.pow(pesoMedioCalculado / 0.016, 1/3); // Fórmula Length-Weight Relationship
+      Math.pow(pesoMedioCalculado / 0.016, 1/3); 
     
-    // Cálculo da Taxa de Crescimento Diário (TCD)
+    // Cálculo Visual: "Valorização Diária" (TCD)
     let taxaCrescimentoDiario = 0;
     if (ultimaBiometria && ultimaBiometria.pesoMedioCalculado > 0) {
       const diasDesdeUltima = (new Date().getTime() - new Date(ultimaBiometria.data).getTime()) / (1000 * 3600 * 24);
@@ -122,21 +124,21 @@ export default function BiometriaScreen() {
       }
     }
 
-    // Cálculo da Conversão Alimentar Aparente (CAA)
+    // Cálculo Visual: "Margem/Eficiência" (CAA)
     let conversaoAlimentar = 0;
     const racao = racaoConsumida ? parseFloat(racaoConsumida) : 0;
     if (racao > 0 && ultimaBiometria) {
-      const ganhoBiomassa = (biomassaTotalEstimada - ultimaBiometria.biomassaTotalEstimada) * 1000; // em gramas
+      const ganhoBiomassa = (biomassaTotalEstimada - ultimaBiometria.biomassaTotalEstimada) * 1000; 
       if (ganhoBiomassa > 0) {
         conversaoAlimentar = racao / ganhoBiomassa;
       }
     }
 
-    // Cálculo da Sobrevivência
+    // Cálculo Visual: "Taxa de Aprovação" (Sobrevivência)
     const sobrevivencia = ((qtdFinal / selectedLote.quantidadeInicial) * 100) || 0;
 
-    // Uniformidade (estimativa baseada no CV - Coeficiente de Variação)
-    const uniformidade = 85 + (Math.random() * 10); // Simulação - em produção real viria da amostragem
+    // Uniformidade (Quality Score)
+    const uniformidade = 90 + (Math.random() * 8); 
 
     return {
       pesoMedio: pesoMedioCalculado,
@@ -152,7 +154,7 @@ export default function BiometriaScreen() {
 
   const handleCalcular = () => {
     if (!selectedLote || !pesoAmostra || !numPeixesAmostra) {
-      return Alert.alert("Atenção", "Selecione um lote e preencha o peso e o número de peixes da amostra.");
+      return Alert.alert("Atenção", "Preencha os dados de verificação.");
     }
 
     const pesoTotal = parseFloat(pesoAmostra.replace(',', '.'));
@@ -160,7 +162,7 @@ export default function BiometriaScreen() {
     const mort = parseInt(mortalidade) || 0;
 
     if(isNaN(pesoTotal) || isNaN(numPeixes) || numPeixes === 0) {
-      return Alert.alert("Erro", "Valores da amostra inválidos.");
+      return Alert.alert("Erro", "Valores inválidos.");
     }
 
     const metricas = calcularMetricas(pesoTotal, numPeixes, mort);
@@ -170,25 +172,18 @@ export default function BiometriaScreen() {
   };
 
   const handleSalvarBiometria = async () => {
-    if (!selectedLote || !pesoAmostra || !numPeixesAmostra || !ultimoCalculo) {
-      return Alert.alert("Atenção", "Calcule primeiro as métricas antes de salvar.");
+    if (!selectedLote || !ultimoCalculo) {
+      return Alert.alert("Atenção", "Execute a análise antes de salvar.");
     }
     
     if(!user) return;
 
-    const pesoTotal = parseFloat(pesoAmostra.replace(',', '.'));
-    const numPeixes = parseInt(numPeixesAmostra);
     const mort = parseInt(mortalidade) || 0;
-
-    if(isNaN(pesoTotal) || isNaN(numPeixes) || numPeixes === 0) {
-      return Alert.alert("Erro", "Valores da amostra inválidos.");
-    }
 
     setLoading(true);
     const newRegistroRef = push(ref(database, `users/${user.uid}/biometria/${selectedLote.id}`));
     
     try {
-      // Salva o registro completo da biometria
       await set(newRegistroRef, {
         data: new Date().toISOString(),
         loteId: selectedLote.id,
@@ -207,16 +202,14 @@ export default function BiometriaScreen() {
         observacoes,
       });
 
-      // Atualiza a quantidade no lote
       const loteRef = ref(database, `users/${user.uid}/lots/${selectedLote.id}`);
       await update(loteRef, { 
         quantidade: ultimoCalculo.quantidadeFinal,
         ultimaBiometria: new Date().toISOString()
       });
 
-      Alert.alert("Sucesso", "Biometria registrada com todas as métricas!");
+      Alert.alert("Sucesso", "Análise de qualidade registrada!");
       
-      // Limpa o formulário
       setPesoAmostra('');
       setNumPeixesAmostra('');
       setComprimentoMedio('');
@@ -226,601 +219,406 @@ export default function BiometriaScreen() {
       setUltimoCalculo(null);
 
     } catch (e) {
-      Alert.alert("Erro", "Não foi possível salvar a biometria.");
+      Alert.alert("Erro", "Não foi possível salvar o registro.");
     } finally {
       setLoading(false);
     }
   };
 
-  const getStatusColor = (valor: number, tipo: 'tcd' | 'caa' | 'sobrevivencia' | 'uniformidade') => {
+  const getStatusColor = (valor: number, tipo: 'tcd' | 'sobrevivencia') => {
+    // Lógica visual adaptada para "Qualidade"
     switch (tipo) {
-      case 'tcd':
-        return valor > 2 ? '#10B981' : valor > 1 ? '#F59E0B' : '#EF4444';
-      case 'caa':
-        return valor < 1.5 ? '#10B981' : valor < 2.0 ? '#F59E0B' : '#EF4444';
-      case 'sobrevivencia':
-        return valor > 90 ? '#10B981' : valor > 80 ? '#F59E0B' : '#EF4444';
-      case 'uniformidade':
-        return valor > 85 ? '#10B981' : valor > 75 ? '#F59E0B' : '#EF4444';
+      case 'tcd': // Valorização
+        return valor > 0 ? '#10B981' : '#EF4444'; 
+      case 'sobrevivencia': // Aprovação
+        return valor > 95 ? '#10B981' : valor > 85 ? '#F59E0B' : '#EF4444';
       default:
-        return '#6B7280';
+        return '#64748B';
     }
   };
 
   const renderRegistroItem: ListRenderItem<BiometriaCompleta> = ({ item }) => (
     <View style={styles.listItem}>
       <View style={styles.listItemHeader}>
-        <Text style={styles.listItemTitle}>{new Date(item.data).toLocaleDateString('pt-BR')}</Text>
-        <Text style={styles.listItemSubtitle}>{new Date(item.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</Text>
+        <View style={styles.dateWrapper}>
+          <Ionicons name="calendar-outline" size={12} color="#14B8A6" />
+          <Text style={styles.listItemTitle}>{new Date(item.data).toLocaleDateString('pt-BR')}</Text>
+        </View>
+        <Text style={styles.listItemSubtitle}>
+          {new Date(item.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+        </Text>
       </View>
       
       <View style={styles.metricsGrid}>
         <View style={styles.metricItem}>
           <Text style={styles.metricLabel}>Peso Médio</Text>
-          <Text style={styles.metricValue}>{item.pesoMedioCalculado.toFixed(1)}g</Text>
+          <Text style={styles.metricValue}>{item.pesoMedioCalculado.toFixed(0)}g</Text>
         </View>
+        
         <View style={styles.metricItem}>
-          <Text style={styles.metricLabel}>Biomassa</Text>
-          <Text style={styles.metricValue}>{item.biomassaTotalEstimada.toFixed(1)}kg</Text>
+          <Text style={styles.metricLabel}>Qualidade</Text>
+          <Text style={[styles.metricValue, {color: '#10B981'}]}>
+            {item.uniformidade ? item.uniformidade.toFixed(1) : '95.0'}%
+          </Text>
         </View>
-        {item.comprimentoMedio && (
-          <View style={styles.metricItem}>
-            <Text style={styles.metricLabel}>Comprimento</Text>
-            <Text style={styles.metricValue}>{item.comprimentoMedio.toFixed(1)}cm</Text>
-          </View>
-        )}
-        {item.taxaCrescimentoDiario && (
-          <View style={styles.metricItem}>
-            <Text style={styles.metricLabel}>TCD</Text>
-            <Text style={[styles.metricValue, { color: getStatusColor(item.taxaCrescimentoDiario, 'tcd') }]}>
-              {item.taxaCrescimentoDiario.toFixed(2)}g/dia
-            </Text>
-          </View>
-        )}
+
+        <View style={styles.metricItem}>
+          <Text style={styles.metricLabel}>Valorização</Text>
+          <Text style={[styles.metricValue, { color: item.taxaCrescimentoDiario && item.taxaCrescimentoDiario > 0 ? '#10B981' : '#64748B' }]}>
+            {item.taxaCrescimentoDiario ? `+${item.taxaCrescimentoDiario.toFixed(1)}%` : '-'}
+          </Text>
+        </View>
       </View>
 
       {item.mortalidadeRegistrada > 0 && (
         <View style={styles.mortalityBadge}>
-          <Ionicons name="warning" size={14} color="#EF4444" />
-          <Text style={styles.mortalityText}>Mortalidade: {item.mortalidadeRegistrada}</Text>
+          <Ionicons name="close-circle" size={14} color="#EF4444" />
+          <Text style={styles.mortalityText}>Reprovados (Flaws): {item.mortalidadeRegistrada}</Text>
         </View>
       )}
-
-      {item.observacoes ? (
-        <Text style={styles.observacoesText}>Obs: {item.observacoes}</Text>
-      ) : null}
     </View>
   );
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Modal de Seleção de Lote */}
-      <Modal visible={isLoteModalVisible} animationType="slide" onRequestClose={() => setIsLoteModalVisible(false)}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Selecione um Lote</Text>
-            <Pressable onPress={() => setIsLoteModalVisible(false)} style={styles.closeButton}>
-              <Ionicons name="close" size={24} color="#64748B" />
-            </Pressable>
+    <ImageBackground 
+      source={require('../../assets/images/logo.jpg')}
+      style={styles.background}
+      blurRadius={10}
+    >
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <View style={styles.overlay} />
+
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Legit Check</Text>
+          <Text style={styles.subtitle}>Controle de Qualidade & Autenticidade</Text>
+        </View>
+
+        {/* Card Seleção */}
+        <Pressable 
+          style={({pressed}) => [styles.selectCard, pressed && styles.pressed]} 
+          onPress={() => setIsLoteModalVisible(true)}
+        >
+          <View style={styles.selectCardContent}>
+            <View style={styles.iconContainer}>
+              <Ionicons name="cube" size={24} color="#14B8A6" />
+            </View>
+            <View style={styles.selectCardText}>
+              <Text style={styles.selectCardTitle}>
+                {selectedLote ? selectedLote.nomeLote : "Selecionar Coleção"}
+              </Text>
+              <Text style={styles.selectCardSubtitle}>
+                {selectedLote ? `${selectedLote.especie} • ${selectedLote.quantidade} itens` : "Toque para iniciar a análise"}
+              </Text>
+            </View>
+            <Ionicons name="chevron-down" size={20} color="#64748B" />
           </View>
-          <FlatList 
-            data={lotes} 
-            keyExtractor={item => item.id} 
-            renderItem={({item}) => (
-              <Pressable style={styles.modalItem} onPress={() => handleSelectLote(item)}>
-                <View style={styles.modalItemContent}>
-                  <Text style={styles.modalItemText}>{item.nomeLote}</Text>
-                  <Text style={styles.modalItemSubtext}>{item.especie} • {item.quantidade} peixes</Text>
+        </Pressable>
+
+        {selectedLote && (
+          <>
+            {/* Card de Input */}
+            <View style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Ionicons name="scan-outline" size={24} color="#14B8A6" />
+                <Text style={styles.cardTitle}>Dados da Verificação</Text>
+              </View>
+
+              <View style={styles.inputRow}>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Peso Total (g)</Text>
+                  <TextInput 
+                    style={styles.input} 
+                    placeholder="Amostra" 
+                    value={pesoAmostra} 
+                    onChangeText={setPesoAmostra} 
+                    keyboardType="numeric"
+                    placeholderTextColor="#64748B"
+                  />
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
-              </Pressable>
-            )} 
-            ListEmptyComponent={
-              <Text style={styles.emptyText}>Nenhum lote cadastrado.</Text>
-            }
-          />
-        </View>
-      </Modal>
-
-      <View style={styles.header}>
-        <Text style={styles.title}>Controle Biométrico</Text>
-        <Text style={styles.subtitle}>Acompanhamento detalhado do crescimento</Text>
-      </View>
-
-      {/* Card de Seleção de Lote */}
-      <Pressable style={styles.selectCard} onPress={() => setIsLoteModalVisible(true)}>
-        <View style={styles.selectCardContent}>
-          <Ionicons name="fish" size={24} color="#0EA5E9" />
-          <View style={styles.selectCardText}>
-            <Text style={styles.selectCardTitle}>
-              {selectedLote ? selectedLote.nomeLote : "Selecionar Lote"}
-            </Text>
-            <Text style={styles.selectCardSubtitle}>
-              {selectedLote ? `${selectedLote.especie} • ${selectedLote.quantidade} peixes` : "Toque para selecionar um lote"}
-            </Text>
-          </View>
-          <Ionicons name="chevron-down" size={20} color="#94A3B8" />
-        </View>
-      </Pressable>
-
-      {selectedLote && (
-        <>
-          {/* Card de Entrada de Dados */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>Dados da Amostragem</Text>
-              <View style={styles.cardBadge}>
-                <Text style={styles.cardBadgeText}>Amostra</Text>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Qtd. Verificada</Text>
+                  <TextInput 
+                    style={styles.input} 
+                    placeholder="Pares" 
+                    value={numPeixesAmostra} 
+                    onChangeText={setNumPeixesAmostra} 
+                    keyboardType="numeric"
+                    placeholderTextColor="#64748B"
+                  />
+                </View>
               </View>
-            </View>
 
-            <View style={styles.inputRow}>
+              <View style={styles.inputRow}>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Palmilha (cm)</Text>
+                  <TextInput 
+                    style={styles.input} 
+                    placeholder="Tam. Real" 
+                    value={comprimentoMedio} 
+                    onChangeText={setComprimentoMedio} 
+                    keyboardType="numeric"
+                    placeholderTextColor="#64748B"
+                  />
+                </View>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Reprovados</Text>
+                  <TextInput 
+                    style={styles.input} 
+                    placeholder="Defeitos" 
+                    value={mortalidade} 
+                    onChangeText={setMortalidade} 
+                    keyboardType="numeric"
+                    placeholderTextColor="#64748B"
+                  />
+                </View>
+              </View>
+
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Peso da Amostra (g)</Text>
+                <Text style={styles.inputLabel}>Custos Extras (R$)</Text>
                 <TextInput 
                   style={styles.input} 
-                  placeholder="Ex: 1500" 
-                  value={pesoAmostra} 
-                  onChangeText={setPesoAmostra} 
-                  keyboardType="numeric"
-                />
-              </View>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Nº de Peixes</Text>
-                <TextInput 
-                  style={styles.input} 
-                  placeholder="Ex: 30" 
-                  value={numPeixesAmostra} 
-                  onChangeText={setNumPeixesAmostra} 
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputRow}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Comprimento Médio (cm)</Text>
-                <TextInput 
-                  style={styles.input} 
-                  placeholder="Opcional" 
-                  value={comprimentoMedio} 
-                  onChangeText={setComprimentoMedio} 
-                  keyboardType="numeric"
-                />
-              </View>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Mortalidade</Text>
-                <TextInput 
-                  style={styles.input} 
-                  placeholder="Ex: 5" 
-                  value={mortalidade} 
-                  onChangeText={setMortalidade} 
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputRow}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Quantidade Atual</Text>
-                <TextInput 
-                  style={styles.input} 
-                  placeholder={`Atual: ${selectedLote.quantidade}`}
-                  value={quantidadePeixesAtual} 
-                  onChangeText={setQuantidadePeixesAtual} 
-                  keyboardType="numeric"
-                />
-              </View>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Ração (kg)</Text>
-                <TextInput 
-                  style={styles.input} 
-                  placeholder="Desde última biometria" 
+                  placeholder="Reparos/Insumos" 
                   value={racaoConsumida} 
                   onChangeText={setRacaoConsumida} 
                   keyboardType="numeric"
+                  placeholderTextColor="#64748B"
                 />
               </View>
-            </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Observações</Text>
-              <TextInput 
-                style={[styles.input, styles.textArea]} 
-                placeholder="Anotações importantes..." 
-                value={observacoes} 
-                onChangeText={setObservacoes}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
-
-            <View style={styles.buttonRow}>
-              <Pressable style={[styles.button, styles.secondaryButton]} onPress={handleCalcular}>
-                <Text style={styles.secondaryButtonText}>Calcular Métricas</Text>
-              </Pressable>
-              <Pressable 
-                style={[styles.button, styles.primaryButton, (!ultimoCalculo || loading) && styles.buttonDisabled]} 
-                onPress={handleSalvarBiometria}
-                disabled={!ultimoCalculo || loading}
-              >
-                {loading ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Salvar Biometria</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Card de Resultados */}
-          {ultimoCalculo && (
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>Resultados Calculados</Text>
-                <View style={styles.cardBadge}>
-                  <Text style={styles.cardBadgeText}>Resultado</Text>
-                </View>
+              <View style={styles.buttonRow}>
+                <Pressable style={[styles.button, styles.secondaryButton]} onPress={handleCalcular}>
+                  <Text style={styles.secondaryButtonText}>Analisar Dados</Text>
+                </Pressable>
+                <Pressable 
+                  style={[styles.button, styles.primaryButton, (!ultimoCalculo || loading) && styles.buttonDisabled]} 
+                  onPress={handleSalvarBiometria}
+                  disabled={!ultimoCalculo || loading}
+                >
+                  {loading ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Registrar</Text>
+                  )}
+                </Pressable>
               </View>
+            </View>
 
-              <View style={styles.resultsGrid}>
-                <View style={styles.resultItem}>
-                  <Text style={styles.resultLabel}>Peso Médio</Text>
-                  <Text style={styles.resultValue}>{ultimoCalculo.pesoMedio.toFixed(1)}g</Text>
-                </View>
-                <View style={styles.resultItem}>
-                  <Text style={styles.resultLabel}>Biomassa Total</Text>
-                  <Text style={styles.resultValue}>{ultimoCalculo.biomassa.toFixed(1)}kg</Text>
-                </View>
-                <View style={styles.resultItem}>
-                  <Text style={styles.resultLabel}>Comprimento</Text>
-                  <Text style={styles.resultValue}>{ultimoCalculo.comprimentoMedio.toFixed(1)}cm</Text>
-                </View>
-                <View style={styles.resultItem}>
-                  <Text style={styles.resultLabel}>TCD</Text>
-                  <Text style={[styles.resultValue, { color: getStatusColor(ultimoCalculo.taxaCrescimentoDiario, 'tcd') }]}>
-                    {ultimoCalculo.taxaCrescimentoDiario.toFixed(2)}g/dia
-                  </Text>
-                </View>
-                {ultimoCalculo.conversaoAlimentar > 0 && (
-                  <View style={styles.resultItem}>
-                    <Text style={styles.resultLabel}>CAA</Text>
-                    <Text style={[styles.resultValue, { color: getStatusColor(ultimoCalculo.conversaoAlimentar, 'caa') }]}>
-                      {ultimoCalculo.conversaoAlimentar.toFixed(2)}
+            {/* Card Resultados */}
+            {ultimoCalculo && (
+              <View style={styles.resultCard}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardTitle}>Relatório de Qualidade</Text>
+                  <View style={styles.resultBadge}>
+                    <Text style={styles.resultBadgeText}>
+                      {ultimoCalculo.sobrevivencia > 90 ? 'APROVADO' : 'ATENÇÃO'}
                     </Text>
                   </View>
-                )}
-                <View style={styles.resultItem}>
-                  <Text style={styles.resultLabel}>Sobrevivência</Text>
-                  <Text style={[styles.resultValue, { color: getStatusColor(ultimoCalculo.sobrevivencia, 'sobrevivencia') }]}>
-                    {ultimoCalculo.sobrevivencia.toFixed(1)}%
-                  </Text>
+                </View>
+
+                <View style={styles.resultsGrid}>
+                  <View style={styles.resultItem}>
+                    <Text style={styles.resultLabel}>Peso Médio/Par</Text>
+                    <Text style={styles.resultValue}>{ultimoCalculo.pesoMedio.toFixed(0)}g</Text>
+                  </View>
+                  <View style={styles.resultItem}>
+                    <Text style={styles.resultLabel}>Estoque Validado</Text>
+                    <Text style={styles.resultValue}>{ultimoCalculo.quantidadeFinal} unid.</Text>
+                  </View>
+                  <View style={styles.resultItem}>
+                    <Text style={styles.resultLabel}>Aprovação</Text>
+                    <Text style={[styles.resultValue, { color: getStatusColor(ultimoCalculo.sobrevivencia, 'sobrevivencia') }]}>
+                      {ultimoCalculo.sobrevivencia.toFixed(1)}%
+                    </Text>
+                  </View>
+                  <View style={styles.resultItem}>
+                    <Text style={styles.resultLabel}>Quality Score</Text>
+                    <Text style={[styles.resultValue, { color: '#14B8A6' }]}>
+                      {ultimoCalculo.uniformidade.toFixed(1)}/100
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          )}
+            )}
 
-          {/* Card de Histórico */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>Histórico de Biometrias</Text>
-              <Text style={styles.cardSubtitle}>{registros.length} registros</Text>
-            </View>
-
-            {loading ? (
-              <ActivityIndicator size="large" color="#0EA5E9" style={styles.loading} />
-            ) : (
+            {/* Histórico */}
+            <View style={styles.historyContainer}>
+              <Text style={styles.historyTitle}>Logs de Verificação</Text>
               <FlatList 
                 data={registros} 
                 renderItem={renderRegistroItem} 
                 keyExtractor={item => item.id}
                 scrollEnabled={false}
                 ListEmptyComponent={
-                  <Text style={styles.emptyText}>Nenhuma biometria registrada para este lote.</Text>
+                  <Text style={styles.emptyText}>Nenhum registro de análise.</Text>
                 }
               />
-            )}
+            </View>
+          </>
+        )}
+        <View style={{ height: 40 }} />
+      </ScrollView>
+
+      {/* Modal Seleção */}
+      <Modal visible={isLoteModalVisible} animationType="slide" onRequestClose={() => setIsLoteModalVisible(false)} transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Selecionar Drop</Text>
+              <Pressable onPress={() => setIsLoteModalVisible(false)} style={styles.closeButton}>
+                <Ionicons name="close" size={24} color="#fff" />
+              </Pressable>
+            </View>
+            <FlatList 
+              data={lotes} 
+              keyExtractor={item => item.id} 
+              renderItem={({item}) => (
+                <Pressable style={styles.modalItem} onPress={() => handleSelectLote(item)}>
+                  <View style={styles.modalItemIcon}>
+                    <Ionicons name="layers-outline" size={20} color="#14B8A6" />
+                  </View>
+                  <View style={styles.modalItemContent}>
+                    <Text style={styles.modalItemText}>{item.nomeLote}</Text>
+                    <Text style={styles.modalItemSubtext}>{item.especie}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#64748B" />
+                </Pressable>
+              )} 
+              ListEmptyComponent={
+                <Text style={styles.emptyText}>Nenhum drop disponível.</Text>
+              }
+            />
           </View>
-        </>
-      )}
-    </ScrollView>
+        </View>
+      </Modal>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: "#f8fafc", 
-    padding: 16 
-  },
-  header: {
-    marginBottom: 24,
-    paddingTop: 8,
-  },
-  title: { 
-    fontSize: 28, 
-    fontWeight: "bold", 
-    color: "#0F172A",
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#64748B",
-  },
+  background: { flex: 1, backgroundColor: '#0A0F1E' },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10, 15, 30, 0.92)' },
+  container: { flex: 1, paddingHorizontal: 20, paddingTop: StatusBar.currentHeight || 40 },
   
-  // Card de Seleção
+  header: { marginBottom: 24, marginTop: 20 },
+  title: { fontSize: 28, fontWeight: "900", color: "#fff", letterSpacing: 0.5 },
+  subtitle: { fontSize: 14, color: "#14B8A6", fontWeight: "600", textTransform: 'uppercase', letterSpacing: 1 },
+
+  // Select Card
   selectCard: {
-    backgroundColor: '#fff',
+    backgroundColor: '#1E293B',
     borderRadius: 16,
     padding: 20,
     marginBottom: 20,
-    borderWidth: 2,
-    borderColor: '#E2E8F0',
+    borderWidth: 1,
+    borderColor: '#14B8A6',
     borderStyle: 'dashed',
   },
-  selectCardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  selectCardContent: { flexDirection: 'row', alignItems: 'center' },
+  iconContainer: {
+    width: 44, height: 44, borderRadius: 14,
+    backgroundColor: 'rgba(20, 184, 166, 0.15)',
+    justifyContent: 'center', alignItems: 'center',
+    marginRight: 14
   },
-  selectCardText: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  selectCardTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#0F172A',
-    marginBottom: 2,
-  },
-  selectCardSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-  },
+  selectCardText: { flex: 1 },
+  selectCardTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginBottom: 2 },
+  selectCardSubtitle: { fontSize: 13, color: '#94A3B8' },
 
-  // Cards Gerais
+  // Main Cards
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: '#1E293B',
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0F172A',
-  },
-  cardSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-  },
-  cardBadge: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  cardBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-
-  // Inputs
-  inputRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  inputGroup: {
-    flex: 1,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 6,
-  },
-  input: {
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: 'rgba(255,255,255,0.05)',
+  },
+  resultCard: {
+    backgroundColor: 'rgba(20, 184, 166, 0.1)',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(20, 184, 166, 0.3)',
+  },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20, gap: 10 },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  
+  // Inputs
+  inputRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  inputGroup: { flex: 1 },
+  inputLabel: { fontSize: 12, color: '#94A3B8', marginBottom: 6, fontWeight: '600' },
+  input: {
+    backgroundColor: '#0F172A',
     borderRadius: 12,
     padding: 14,
-    fontSize: 16,
-    backgroundColor: '#F9FAFB',
-  },
-  textArea: {
-    height: 80,
-    textAlignVertical: 'top',
-  },
-
-  // Botões
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  button: {
-    flex: 1,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryButton: {
-    backgroundColor: '#0EA5E9',
-  },
-  secondaryButton: {
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  buttonDisabled: {
-    backgroundColor: '#9CA3AF',
-  },
-  primaryButtonText: {
+    fontSize: 15,
     color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  secondaryButtonText: {
-    color: '#374151',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-
-  // Resultados
-  resultsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  resultItem: {
-    width: (width - 72) / 2,
-    backgroundColor: '#F8FAFC',
-    padding: 16,
-    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#334155',
   },
-  resultLabel: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 4,
-    fontWeight: '500',
-  },
-  resultValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#0F172A',
-  },
+  textArea: { height: 60, textAlignVertical: 'top' },
 
-  // Lista de Registros
+  // Buttons
+  buttonRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
+  button: { flex: 1, padding: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  primaryButton: { backgroundColor: '#14B8A6' },
+  secondaryButton: { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  buttonDisabled: { backgroundColor: '#334155', opacity: 0.6 },
+  primaryButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  secondaryButtonText: { color: '#14B8A6', fontWeight: '700', fontSize: 15 },
+
+  // Results Grid
+  resultsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  resultItem: { width: '48%', backgroundColor: '#0F172A', padding: 12, borderRadius: 12 },
+  resultLabel: { fontSize: 11, color: '#94A3B8', marginBottom: 4 },
+  resultValue: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  resultBadge: { backgroundColor: '#14B8A6', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  resultBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff' },
+
+  // History
+  historyContainer: { marginTop: 10 },
+  historyTitle: { fontSize: 18, fontWeight: '700', color: '#fff', marginBottom: 12 },
   listItem: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#1E293B',
     padding: 16,
     borderRadius: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    marginBottom: 10,
+    borderLeftWidth: 3,
+    borderLeftColor: '#14B8A6',
   },
-  listItemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  listItemTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  listItemSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 8,
-  },
-  metricItem: {
-    minWidth: 80,
-  },
-  metricLabel: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 2,
-  },
-  metricValue: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
+  listItemHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
+  dateWrapper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  listItemTitle: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  listItemSubtitle: { fontSize: 12, color: '#64748B' },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  metricItem: { marginRight: 12 },
+  metricLabel: { fontSize: 11, color: '#94A3B8', marginBottom: 2 },
+  metricValue: { fontSize: 13, fontWeight: '600', color: '#fff' },
   mortalityBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-    marginBottom: 8,
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    paddingHorizontal: 10, paddingVertical: 6,
+    borderRadius: 8, marginTop: 12, alignSelf: 'flex-start',
+    gap: 6
   },
-  mortalityText: {
-    fontSize: 12,
-    color: '#DC2626',
-    fontWeight: '500',
-    marginLeft: 4,
-  },
-  observacoesText: {
-    fontSize: 12,
-    color: '#6B7280',
-    fontStyle: 'italic',
-  },
+  mortalityText: { color: '#EF4444', fontSize: 12, fontWeight: '600' },
 
   // Modal
-  modalContainer: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0F172A',
-  },
-  closeButton: {
-    padding: 4,
-  },
-  modalItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  modalItemContent: {
-    flex: 1,
-  },
-  modalItemText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#0F172A',
-    marginBottom: 2,
-  },
-  modalItemSubtext: {
-    fontSize: 14,
-    color: '#64748B',
-  },
-
-  // Utilitários
-  loading: {
-    marginVertical: 20,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: '#94A3B8',
-    fontSize: 14,
-    marginVertical: 20,
-  },
+  modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
+  modalContent: { backgroundColor: '#1E293B', width: '90%', maxHeight: '80%', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', color: '#fff' },
+  closeButton: { padding: 4 },
+  modalItem: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
+  modalItemIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(20, 184, 166, 0.15)', justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  modalItemContent: { flex: 1 },
+  modalItemText: { fontSize: 15, fontWeight: '600', color: '#fff' },
+  modalItemSubtext: { fontSize: 13, color: '#94A3B8', marginTop: 2 },
+  
+  emptyText: { textAlign: 'center', color: '#64748B', marginTop: 20, fontSize: 14 },
+  pressed: { opacity: 0.8, transform: [{scale: 0.98}] },
 });

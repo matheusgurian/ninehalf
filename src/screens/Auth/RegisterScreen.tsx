@@ -7,7 +7,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
-  Image,
   ImageBackground,
   KeyboardAvoidingView,
   Platform,
@@ -19,7 +18,7 @@ import {
   View,
 } from "react-native";
 import { RootStackParamList } from "../../../app/(tabs)/index";
-import { AuthButton, InputField, SwitchAuthLink } from "../../components/common/AuthUI"; // <-- IMPORTAÇÃO DOS NOVOS COMPONENTES
+import { AuthButton, InputField, SwitchAuthLink } from "../../components/common/AuthUI";
 import { auth, database } from "../../services/connectionFirebase";
 
 type NavigationProps = StackNavigationProp<RootStackParamList, "Register">;
@@ -80,17 +79,18 @@ export default function RegisterScreen() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
       const { uid } = userCredential.user;
+      // Mantém a estrutura original do banco de dados para não quebrar lógica existente
       await set(ref(database, `users/${uid}/profile`), {
         nome,
         email,
         telefone,
         cidade,
         estado,
-        nomePropriedade: '',
-        productionType: 'Não definido',
+        nomePropriedade: '', // Campo mantido para compatibilidade (pode ser usado como 'Endereço Principal' no futuro)
+        productionType: 'Cliente Varejo', // Default atualizado para contexto de loja
         createdAt: new Date().toISOString(),
       });
-      // O listener de autenticação em index.tsx cuidará da navegação
+      // O listener de autenticação cuidará da navegação
     } catch (error: any) {
       let msg = "Não foi possível criar a conta.";
       if (error.code === 'auth/email-already-in-use') {
@@ -111,7 +111,7 @@ export default function RegisterScreen() {
         source={require('../../../assets/images/logo.jpg')}
         style={styles.backgroundImage}
         resizeMode="cover"
-        blurRadius={3}
+        blurRadius={10} // Blur consistente com as outras telas
       >
         <View style={styles.gradientOverlay} />
         
@@ -135,18 +135,17 @@ export default function RegisterScreen() {
             >
               <View style={styles.card}>
                 
+                {/* Logo / Identidade Visual */}
                 <View style={styles.logoContainer}>
-                  <Image 
-                    source={require('../../../assets/images/logo.jpg')}
-                    style={styles.logoImage}
-                    resizeMode="contain"
-                  />
+                  <View style={styles.logoBg}>
+                    <Ionicons name="footsteps" size={28} color="#F59E0B" />
+                  </View>
                 </View>
 
                 <View style={styles.header}>
                   <Text style={styles.title}>Crie sua conta</Text>
                   <Text style={styles.subtitle}>
-                    Junte-se ao <Text style={styles.brandText}>FishUp</Text> hoje
+                    Entre para o clube <Text style={styles.brandText}>Nine Half</Text>
                   </Text>
                 </View>
 
@@ -157,7 +156,7 @@ export default function RegisterScreen() {
                     icon="person-outline"
                     value={nome}
                     onChangeText={setNome}
-                    placeholder="Digite seu nome completo"
+                    placeholder="Como quer ser chamado?"
                     error={errors.nome}
                     errorMessage="Nome é obrigatório"
                   />
@@ -189,11 +188,13 @@ export default function RegisterScreen() {
                   </InputField>
 
                   <View style={styles.optionalDivider}>
-                    <Text style={styles.optionalText}>Informações Opcionais</Text>
+                    <View style={styles.dividerLine} />
+                    <Text style={styles.optionalText}>Endereço de Entrega</Text>
+                    <View style={styles.dividerLine} />
                   </View>
 
                   <InputField
-                    label="Telefone"
+                    label="Telefone / WhatsApp"
                     icon="call-outline"
                     value={telefone}
                     onChangeText={setTelefone}
@@ -202,7 +203,7 @@ export default function RegisterScreen() {
                   />
 
                   <View style={styles.rowInputs}>
-                    <View style={{flex: 1, marginRight: 8}}>
+                    <View style={{flex: 2, marginRight: 8}}>
                       <InputField
                         label="Cidade"
                         icon="business-outline"
@@ -214,11 +215,11 @@ export default function RegisterScreen() {
 
                     <View style={{flex: 1, marginLeft: 8}}>
                       <InputField
-                        label="Estado"
+                        label="UF"
                         icon="map-outline"
                         value={estado}
                         onChangeText={setEstado}
-                        placeholder="UF"
+                        placeholder="XX"
                         maxLength={2}
                         autoCapitalize="characters"
                       />
@@ -226,15 +227,16 @@ export default function RegisterScreen() {
                   </View>
                   
                   <AuthButton
-                    title="Criar Conta"
+                    title="Finalizar Cadastro"
                     onPress={handleRegister}
                     loading={loading}
                     icon="checkmark-outline"
-                    gradientColors={['#10B981', '#059669']}
+                    // Gradiente Laranja/Gold da Marca
+                    gradientColors={['#F59E0B', '#D97706']}
                   />
 
                   <SwitchAuthLink
-                    mainText="Já tem uma conta?"
+                    mainText="Já tem cadastro?"
                     linkText="Fazer Login"
                     onPress={() => navigation.navigate("Login")}
                   />
@@ -243,7 +245,7 @@ export default function RegisterScreen() {
 
               <View style={styles.footer}>
                 <Text style={styles.footerText}>
-                  🔒 Ao criar uma conta, você concorda com nossos Termos
+                  🔒 Seus dados estão protegidos.
                 </Text>
               </View>
             </Animated.View>
@@ -257,10 +259,11 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   backgroundImage: {
     flex: 1,
+    backgroundColor: '#0A0F1E',
   },
   gradientOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(6, 24, 44, 0.88)",
+    backgroundColor: "rgba(10, 15, 30, 0.88)",
   },
   container: {
     flex: 1,
@@ -277,7 +280,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: "rgba(255, 255, 255, 0.98)",
+    backgroundColor: "#FFFFFF", // Card Branco
     borderRadius: 32,
     padding: 24,
     elevation: 20,
@@ -289,6 +292,22 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     marginBottom: 20,
+    marginTop: -45, // Efeito de sair do card
+  },
+  logoBg: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: "#1E293B",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 4,
+    borderColor: "#FFFFFF",
+    elevation: 5,
+    shadowColor: "#F59E0B",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   logoImage: {
     width: 75,
@@ -299,7 +318,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: "800",
     color: "#0F172A",
   },
@@ -309,8 +328,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   brandText: {
-    color: "#0EA5E9",
-    fontWeight: "700",
+    color: "#F59E0B", // Laranja
+    fontWeight: "800",
   },
   form: {
     width: "100%",
@@ -319,29 +338,36 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   optionalDivider: {
+    flexDirection: 'row',
     alignItems: 'center',
     marginVertical: 20,
+    gap: 10,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "#E2E8F0",
   },
   optionalText: {
-    color: "#64748B",
+    color: "#94A3B8",
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   rowInputs: {
     flexDirection: 'row',
-    marginBottom: 16,
+    marginBottom: 8,
   },
   footer: {
-    marginTop: 16,
+    marginTop: 20,
     alignItems: "center",
     paddingHorizontal: 20,
   },
   footerText: {
-    color: "rgba(255, 255, 255, 0.9)",
+    color: "rgba(255, 255, 255, 0.6)",
     fontSize: 11,
     fontWeight: "600",
     textAlign: "center",
-    lineHeight: 16,
   },
 });
-

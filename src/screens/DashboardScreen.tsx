@@ -1,4 +1,4 @@
-import { FontAwesome5, Ionicons } from '@expo/vector-icons'; // <-- 1. MODIFICADO
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { onValue, ref } from "firebase/database";
@@ -40,9 +40,10 @@ interface ActionCardProps {
   title: string;
   icon: any;
   onPress: () => void;
-  gradient: string[];
+  gradient: string[]; // Mantido array de cores para compatibilidade
   value?: number;
-  iconFamily?: string; // <-- 2. ADICIONADO
+  iconFamily?: string;
+  subtitle?: string; // Novo campo opcional para descrição visual
 }
 
 interface QuickStatProps {
@@ -50,7 +51,7 @@ interface QuickStatProps {
   value: number | string;
   icon: any;
   color: string;
-  iconFamily?: string; // <-- 2. ADICIONADO
+  iconFamily?: string;
 }
 
 interface MenuItemProps {
@@ -58,7 +59,7 @@ interface MenuItemProps {
   title: string;
   onPress: () => void;
   badge?: number;
-  iconFamily?: string; // <-- 2. ADICIONADO
+  iconFamily?: string;
 }
 
 // ==================== COMPONENTE PRINCIPAL ====================
@@ -66,11 +67,11 @@ export default function DashboardScreen() {
   const navigation = useNavigation<NavigationProps>();
   const user = auth.currentUser;
   
+  // Summary mapeia: tanks -> Vitrine, lots -> Drops, peixes -> Modelos, pedidos -> Vendas
   const [summary, setSummary] = useState({ tanks: 0, lots: 0, peixes: 0, pedidos: 0 });
   const [orders, setOrders] = useState<Order[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
-  const [ordersVisible, setOrdersVisible] = useState(false);
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(-width * 0.8)).current;
@@ -82,6 +83,7 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (!user) return;
     
+    // Referências do Firebase (Lógica mantida)
     const tanksRef = ref(database, `users/${user.uid}/tanks`);
     const lotsRef = ref(database, `users/${user.uid}/lots`);
     const peixesRef = ref(database, `users/${user.uid}/peixes`);
@@ -147,69 +149,50 @@ export default function DashboardScreen() {
     }, 1500);
   }, []);
 
-  // ==================== COMPONENTES ====================
+  // ==================== COMPONENTES UI ====================
   
-  // <-- 3.A COMPONENTE MODIFICADO -->
-  const ActionCard = ({ title, icon, onPress, gradient, value, iconFamily = 'Ionicons' }: ActionCardProps) => {
+  const ActionCard = ({ title, icon, onPress, gradient, value, iconFamily = 'Ionicons', subtitle }: ActionCardProps) => {
     const scaleAnim = useRef(new Animated.Value(1)).current;
-
-    const handlePressIn = () => {
-      Animated.spring(scaleAnim, {
-        toValue: 0.96,
-        tension: 300,
-        friction: 10,
-        useNativeDriver: true,
-      }).start();
-    };
-
-    const handlePressOut = () => {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        tension: 300,
-        friction: 10,
-        useNativeDriver: true,
-      }).start();
-    };
 
     return (
       <Pressable 
         onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
+        onPressIn={() => Animated.spring(scaleAnim, { toValue: 0.96, useNativeDriver: true }).start()}
+        onPressOut={() => Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true }).start()}
       >
         <Animated.View 
           style={[
             styles.modernActionCard,
             { 
-              backgroundColor: gradient[0],
+              backgroundColor: '#1E293B', // Card escuro padrão
+              borderLeftColor: gradient[0], // Acento de cor na borda
               transform: [{ scale: scaleAnim }]
             }
           ]}
         >
           <View style={styles.actionCardLayout}>
             <View style={styles.actionCardLeft}>
-              <View style={styles.modernIconContainer}>
-                {/* Lógica condicional do ícone */}
+              <View style={[styles.modernIconContainer, { backgroundColor: gradient[0] + '20' }]}>
                 {iconFamily === 'FontAwesome5' ? (
-                  <FontAwesome5 name={icon} size={26} color="#fff" />
+                  <FontAwesome5 name={icon} size={22} color={gradient[0]} />
                 ) : (
-                  <Ionicons name={icon} size={26} color="#fff" />
+                  <Ionicons name={icon} size={24} color={gradient[0]} />
                 )}
               </View>
               <View style={styles.actionCardInfo}>
                 <Text style={styles.modernCardTitle}>{title}</Text>
-                {value !== undefined && (
-                  <View style={styles.modernValueContainer}>
-                    <Text style={styles.modernCardValue}>{value}</Text>
-                    <Text style={styles.modernCardLabel}>itens</Text>
-                  </View>
-                )}
+                <Text style={styles.modernCardSubtitle}>{subtitle || 'Gerenciar'}</Text>
               </View>
             </View>
-            <View style={styles.actionCardRight}>
-              <View style={styles.arrowCircle}>
-                <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.9)" />
+            
+            {value !== undefined && (
+              <View style={[styles.valueBadge, { backgroundColor: gradient[0] + '15' }]}>
+                <Text style={[styles.valueText, { color: gradient[0] }]}>{value}</Text>
               </View>
+            )}
+            
+            <View style={styles.actionCardRight}>
+              <Ionicons name="chevron-forward" size={18} color="#64748B" />
             </View>
           </View>
         </Animated.View>
@@ -217,180 +200,71 @@ export default function DashboardScreen() {
     );
   };
 
-  // <-- 3.B COMPONENTE MODIFICADO -->
   const QuickStat = ({ title, value, icon, color, iconFamily = 'Ionicons' }: QuickStatProps) => {
-    const pulseAnim = useRef(new Animated.Value(1)).current;
-
-    useEffect(() => {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.05,
-            duration: 1500,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1500,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    }, []);
-
     return (
-      <Animated.View 
-        style={[
-          styles.modernStatCard,
-          { opacity: statsAnim }
-        ]}
-      >
-        <View style={styles.statCardHeader}>
-          <Animated.View 
-            style={[
-              styles.modernStatIconBox, 
-              { 
-                backgroundColor: color + '20',
-                transform: [{ scale: pulseAnim }]
-              }
-            ]}
-          >
-            {/* Lógica condicional do ícone */}
-            {iconFamily === 'FontAwesome5' ? (
-              <FontAwesome5 name={icon} size={22} color={color} />
-            ) : (
-              <Ionicons name={icon} size={22} color={color} />
-            )}
-          </Animated.View>
+      <Animated.View style={[styles.modernStatCard, { opacity: statsAnim }]}>
+        <View style={styles.statHeader}>
+          <Text style={styles.statLabel}>{title}</Text>
+          {iconFamily === 'FontAwesome5' ? (
+            <FontAwesome5 name={icon} size={14} color={color} />
+          ) : (
+            <Ionicons name={icon} size={16} color={color} />
+          )}
         </View>
-        <View style={styles.statCardBody}>
-          <Text style={styles.modernStatValue}>{value}</Text>
-          <Text style={styles.modernStatLabel}>{title}</Text>
-        </View>
-        <View style={styles.statCardFooter}>
-          <View style={[styles.statIndicator, { backgroundColor: color }]} />
-        </View>
+        <Text style={[styles.statValue, { color: '#fff' }]}>{value}</Text>
+        <View style={[styles.statBar, { backgroundColor: color }]} />
       </Animated.View>
     );
   };
 
-  // <-- 3.C COMPONENTE MODIFICADO -->
-  const MenuItem = ({ icon, title, onPress, badge, iconFamily = 'Ionicons' }: MenuItemProps) => {
-    const [isPressed, setIsPressed] = useState(false);
-    
-    return (
-      <Pressable 
-        style={[
-          styles.modernMenuItem,
-          isPressed && styles.modernMenuItemPressed
-        ]}
-        onPress={onPress}
-        onPressIn={() => setIsPressed(true)}
-        onPressOut={() => setIsPressed(false)}
-      >
-        <View style={styles.menuItemLayout}>
-          <View style={styles.menuItemLeft}>
-            <View style={styles.modernMenuIconBox}>
-              {/* Lógica condicional do ícone */}
-              {iconFamily === 'FontAwesome5' ? (
-                <FontAwesome5 name={icon} size={20} color="#0EA5E9" />
-              ) : (
-                <Ionicons name={icon} size={20} color="#0EA5E9" />
-              )}
-            </View>
-            <Text style={styles.modernMenuItemText}>{title}</Text>
-          </View>
-          <View style={styles.menuItemRight}>
-            {badge !== undefined && badge > 0 && (
-              <View style={styles.modernMenuBadge}>
-                <Text style={styles.modernMenuBadgeText}>{badge}</Text>
-              </View>
-            )}
-            <Ionicons name="chevron-forward" size={16} color="#64748B" />
-          </View>
+  const MenuItem = ({ icon, title, onPress, badge, iconFamily = 'Ionicons' }: MenuItemProps) => (
+    <Pressable 
+      style={({ pressed }) => [styles.modernMenuItem, pressed && styles.modernMenuItemPressed]}
+      onPress={onPress}
+    >
+      <View style={styles.menuItemLeft}>
+        <View style={styles.menuIconBox}>
+          {iconFamily === 'FontAwesome5' ? (
+            <FontAwesome5 name={icon} size={18} color="#94A3B8" />
+          ) : (
+            <Ionicons name={icon} size={20} color="#94A3B8" />
+          )}
         </View>
-      </Pressable>
-    );
-  };
+        <Text style={styles.menuItemText}>{title}</Text>
+      </View>
+      {badge ? (
+        <View style={styles.menuBadge}>
+          <Text style={styles.menuBadgeText}>{badge}</Text>
+        </View>
+      ) : (
+        <Ionicons name="chevron-forward" size={14} color="#475569" />
+      )}
+    </Pressable>
+  );
 
   const OrderItem = ({ item }: { item: Order }) => {
-    const getStatusConfig = (status: string) => {
-      const configs: {
-        [key: string]: {
-          color: string;
-          label: string;
-          icon: any;
-          bg: string;
-        };
-      } = {
-        pendente: { 
-          color: '#F59E0B', 
-          label: 'Pendente', 
-          icon: 'time-outline',
-          bg: 'rgba(245, 158, 11, 0.12)'
-        },
-        processando: { 
-          color: '#0EA5E9', 
-          label: 'Processando', 
-          icon: 'sync-outline',
-          bg: 'rgba(14, 165, 233, 0.12)'
-        },
-        concluido: { 
-          color: '#10B981', 
-          label: 'Concluído', 
-          icon: 'checkmark-circle-outline',
-          bg: 'rgba(16, 185, 129, 0.12)'
-        },
-        cancelado: { 
-          color: '#EF4444', 
-          label: 'Cancelado', 
-          icon: 'close-circle-outline',
-          bg: 'rgba(239, 68, 68, 0.12)'
-        },
-      };
-      return configs[status] || configs.pendente;
+    // Configuração de cores baseada no status
+    const getStatusColor = (status: string) => {
+        if (status === 'concluido') return '#10B981';
+        if (status === 'cancelado') return '#EF4444';
+        if (status === 'processando') return '#3B82F6';
+        return '#F59E0B';
     };
-
-    const config = getStatusConfig(item.status);
+    
+    const color = getStatusColor(item.status);
 
     return (
-      <View style={styles.modernOrderCard}>
-        <View style={styles.orderCardHeader}>
-          <View style={styles.orderCardHeaderLeft}>
-            <Text style={styles.modernOrderClient}>{item.cliente}</Text>
-            <Text style={styles.modernOrderProduct}>{item.produto}</Text>
-          </View>
-          <View style={[styles.modernStatusPill, { backgroundColor: config.bg }]}>
-            <Ionicons name={config.icon} size={13} color={config.color} />
-            <Text style={[styles.modernStatusText, { color: config.color }]}>
-              {config.label}
-            </Text>
-          </View>
+      <View style={styles.orderRow}>
+        <View style={styles.orderIcon}>
+            <Ionicons name="pricetag" size={18} color={color} />
         </View>
-        
-        <View style={styles.orderCardDivider} />
-        
-        <View style={styles.orderCardFooter}>
-          <View style={styles.modernOrderInfoItem}>
-            <View style={styles.orderInfoIconBox}>
-              <Ionicons name="cube-outline" size={14} color="#0EA5E9" />
-            </View>
-            <Text style={styles.modernOrderInfoText}>{item.quantidade} kg</Text>
-          </View>
-          
-          <View style={styles.modernOrderInfoItem}>
-            <View style={styles.orderInfoIconBox}>
-              <Ionicons name="cash-outline" size={14} color="#10B981" />
-            </View>
-            <Text style={styles.modernOrderInfoText}>R$ {item.valor.toFixed(2)}</Text>
-          </View>
-          
-          <View style={styles.modernOrderInfoItem}>
-            <View style={styles.orderInfoIconBox}>
-              <Ionicons name="calendar-outline" size={14} color="#8B5CF6" />
-            </View>
-            <Text style={styles.modernOrderInfoText}>{item.dataEntrega}</Text>
-          </View>
+        <View style={styles.orderInfo}>
+            <Text style={styles.orderClient}>{item.cliente}</Text>
+            <Text style={styles.orderProduct}>{item.produto}</Text>
+        </View>
+        <View style={styles.orderMeta}>
+            <Text style={styles.orderValue}>R$ {item.valor.toFixed(2)}</Text>
+            <Text style={[styles.orderStatus, { color }]}>{item.status}</Text>
         </View>
       </View>
     );
@@ -400,11 +274,7 @@ export default function DashboardScreen() {
   if (!user) {
     return (
       <View style={styles.loadingContainer}>
-        <View style={styles.loadingContent}>
-          <ActivityIndicator size="large" color="#0EA5E9"/>
-          <Text style={styles.loadingText}>Carregando Dashboard...</Text>
-          <Text style={styles.loadingSubtext}>Aguarde um momento</Text>
-        </View>
+        <ActivityIndicator size="large" color="#F59E0B"/>
       </View>
     );
   }
@@ -416,225 +286,132 @@ export default function DashboardScreen() {
       <StatusBar barStyle="light-content" backgroundColor="#0A0F1E" translucent />
       
       <View style={styles.mainContainer}>
-        {/* HEADER MODERNO */}
-        <Animated.View 
-          style={[
-            styles.modernHeader,
-            { opacity: headerAnim }
-          ]}
-        >
-          <View style={styles.headerContent}>
-            <Pressable 
-              style={({ pressed }) => [
-                styles.modernHeaderButton,
-                pressed && styles.headerButtonPressed
-              ]}
-              onPress={toggleMenu}
-            >
-              <Ionicons name="menu-sharp" size={24} color="#fff" />
-            </Pressable>
-            
-            <View style={styles.headerCenterContent}>
-              <View style={styles.logoContainer}>
-                <Ionicons name="water" size={22} color="#0EA5E9" />
-                <Text style={styles.modernHeaderTitle}>FishUp</Text>
-              </View>
-              <Text style={styles.modernHeaderSubtitle}>Gestão Aquícola</Text>
-            </View>
-            
-            <Pressable 
-              style={({ pressed }) => [
-                styles.modernHeaderButton,
-                pressed && styles.headerButtonPressed
-              ]}
-              onPress={() => navigateTo("Pedidos")}
-            >
-              <Ionicons name="notifications-outline" size={24} color="#fff" />
-              {pendingOrders > 0 && (
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationBadgeText}>{pendingOrders}</Text>
-                </View>
-              )}
-            </Pressable>
+        {/* HEADER */}
+        <Animated.View style={[styles.header, { opacity: headerAnim }]}>
+          <Pressable onPress={toggleMenu} style={styles.headerIconBtn}>
+            <Ionicons name="grid-outline" size={24} color="#fff" />
+          </Pressable>
+          
+          <View style={styles.brandContainer}>
+            <Text style={styles.brandTitle}>NINE<Text style={styles.brandAccent}>HALF</Text></Text>
           </View>
+          
+          <Pressable onPress={() => navigateTo("Perfil", { userId: user.uid })} style={styles.profileBtn}>
+             <View style={styles.avatarPlaceholder}>
+                <Text style={styles.avatarText}>{user.email?.charAt(0).toUpperCase()}</Text>
+             </View>
+          </Pressable>
         </Animated.View>
 
-        {/* CONTEÚDO PRINCIPAL */}
+        {/* SCROLL CONTENT */}
         <Animated.ScrollView 
           style={[styles.scrollContainer, { opacity: fadeAnim }]}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.modernScrollContent}
           refreshControl={
-            <RefreshControl 
-              refreshing={refreshing} 
-              onRefresh={onRefresh} 
-              tintColor="#0EA5E9"
-              colors={['#0EA5E9']}
-              progressBackgroundColor="#1E293B"
-            />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F59E0B" colors={['#F59E0B']} progressBackgroundColor="#1E293B"/>
           }
         >
-          {/* SAUDAÇÃO MODERNA */}
-          <View style={styles.modernGreetingSection}>
-            <View style={styles.greetingHeader}>
-              <View style={styles.greetingContent}>
-                <Text style={styles.modernGreetingText}>
-                  Olá, {user?.displayName?.split(' ')[0] || 'Usuário'}! 👋
-                </Text>
-                <Text style={styles.modernDateText}>
-                  {new Date().toLocaleDateString('pt-BR', { 
-                    weekday: 'long', 
-                    day: 'numeric', 
-                    month: 'long',
-                    year: 'numeric'
-                  })}
-                </Text>
-              </View>
-            </View>
+          {/* WELCOME SECTION */}
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeLabel}>HYPE CENTER</Text>
+            <Text style={styles.welcomeTitle}>Painel de Controle</Text>
           </View>
 
-          {/* ESTATÍSTICAS RÁPIDAS */}
-          <View style={styles.modernStatsSection}>
-            <View style={styles.sectionHeaderContainer}>
-              <Text style={styles.modernSectionTitle}>Visão Geral</Text>
-              <View style={styles.sectionTitleUnderline} />
-            </View>
-            
-            <View style={styles.statsGrid}>
-              <QuickStat 
-                title="Tanques Ativos" 
-                value={summary.tanks} 
-                icon="water" 
-                color="#0EA5E9"
-              />
-              <QuickStat 
-                title="Lotes Cadastrados" 
-                value={summary.lots} 
-                icon="fish" 
-                color="#10B981"
-              />
-              {/* <-- 4.A QuickStat MODIFICADO --> */}
-              <QuickStat 
-                title="Espécies" 
-                value={summary.peixes} 
-                icon="dna"
-                iconFamily="FontAwesome5"
-                color="#8B5CF6"
-              />
-              <QuickStat 
-                title="Pedidos Total" 
-                value={summary.pedidos}
-                icon="receipt" 
-                color="#F59E0B"
-              />
-            </View>
+          {/* QUICK STATS GRID */}
+          <View style={styles.statsGrid}>
+            <QuickStat title="Vitrine" value={summary.tanks} icon="grid" color="#3B82F6" />
+            <QuickStat title="Drops" value={summary.lots} icon="layers" color="#F59E0B" />
+            <QuickStat title="Modelos" value={summary.peixes} icon="pricetag" color="#8B5CF6" />
+            <QuickStat title="Vendas" value={summary.pedidos} icon="card" color="#10B981" />
           </View>
           
-          {/* MÓDULOS PRINCIPAIS */}
-          <View style={styles.modernActionsSection}>
-            <View style={styles.sectionHeaderContainer}>
-              <Text style={styles.modernSectionTitle}>Acesso Rápido</Text>
-              <View style={styles.sectionTitleUnderline} />
-            </View>
+          {/* ACTIONS GRID */}
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionTitle}>GERENCIAMENTO</Text>
             
-            <Animated.View 
-              style={[
-                styles.modernActionsGrid,
-                { transform: [{ translateY: cardsAnim }] }
-              ]}
-            >
+            <View style={styles.cardsColumn}>
+              {/* Tanques -> Vitrine */}
               <ActionCard 
-                title="Tanques" 
-                icon="water" 
-                gradient={['#0EA5E9', '#0284C7']} 
+                title="Vitrine" 
+                subtitle="Gerenciar Estoque"
+                icon="grid-outline" 
+                gradient={['#3B82F6']} 
                 value={summary.tanks} 
                 onPress={() => navigateTo("Tanques")} 
               />
+              
+              {/* Lotes -> Drops */}
               <ActionCard 
-                title="Lotes" 
-                icon="fish" 
-                gradient={['#10B981', '#059669']} 
+                title="Drops" 
+                subtitle="Lançamentos & Coleções"
+                icon="cube-outline" 
+                gradient={['#F59E0B']} 
                 value={summary.lots} 
                 onPress={() => navigateTo("Lotes")} 
               />
-              {/* <-- 4.B ActionCard MODIFICADO --> */}
+              
+              {/* Espécies -> Modelos */}
               <ActionCard 
-                title="Espécies" 
-                icon="dna"
-                iconFamily="FontAwesome5"
-                gradient={['#8B5CF6', '#7C3AED']} 
+                title="Modelos" 
+                subtitle="Catálogo de Silhuetas"
+                icon="pricetags-outline" 
+                gradient={['#8B5CF6']} 
                 value={summary.peixes} 
                 onPress={() => navigateTo("Peixes")} 
               />
+              
+              {/* Alimentação -> Care */}
               <ActionCard 
-                title="Alimentação" 
-                icon="restaurant" 
-                gradient={['#F59E0B', '#D97706']} 
+                title="Care" 
+                subtitle="Limpeza & Manutenção"
+                icon="sparkles-outline" 
+                gradient={['#EC4899']} 
                 onPress={() => navigateTo("Alimentacao")} 
               />
+              
+              {/* Biometria -> Legit Check */}
               <ActionCard 
-                title="Biometria" 
-                icon="analytics" 
-                gradient={['#EC4899', '#DB2777']} 
+                title="Legit Check" 
+                subtitle="Controle de Qualidade"
+                icon="scan-outline" 
+                gradient={['#14B8A6']} 
                 onPress={() => navigateTo("Biometria")} 
               />
+              
+              {/* Pedidos -> Vendas */}
               <ActionCard 
-                title="Pedidos" 
-                icon="receipt" 
-                gradient={['#14B8A6', '#0D9488']} 
+                title="Vendas" 
+                subtitle="Pedidos Recentes"
+                icon="card-outline" 
+                gradient={['#10B981']} 
                 value={pendingOrders} 
                 onPress={() => navigateTo("Pedidos")} 
               />
-            </Animated.View>
+            </View>
           </View>
           
-          {/* PEDIDOS RECENTES */}
+          {/* RECENT ORDERS */}
           {orders.length > 0 && (
-            <View style={styles.modernOrdersSection}>
-              <View style={styles.ordersSectionHeader}>
-                <View style={styles.sectionHeaderContainer}>
-                  <Text style={styles.modernSectionTitle}>Atividade Recente</Text>
-                  <View style={styles.sectionTitleUnderline} />
-                </View>
-                <Pressable 
-                  onPress={() => navigateTo("Pedidos")}
-                  style={({ pressed }) => [
-                    styles.viewAllButton,
-                    pressed && styles.viewAllButtonPressed
-                  ]}
-                >
-                  <Text style={styles.viewAllText}>Ver todos</Text>
-                  <Ionicons name="arrow-forward" size={14} color="#0EA5E9" />
+            <View style={styles.sectionContainer}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>ÚLTIMAS VENDAS</Text>
+                <Pressable onPress={() => navigateTo("Pedidos")}>
+                    <Text style={styles.seeAllText}>Ver tudo</Text>
                 </Pressable>
               </View>
               
-              <View style={styles.ordersListContainer}>
-                {orders.slice(0, 3).map((order, index) => (
+              <View style={styles.ordersCard}>
+                {orders.slice(0, 3).map((order) => (
                   <OrderItem key={order.id} item={order} />
                 ))}
               </View>
-              
-              {orders.length > 3 && (
-                <Pressable 
-                  style={({ pressed }) => [
-                    styles.showMoreButton,
-                    pressed && styles.showMoreButtonPressed
-                  ]}
-                  onPress={() => navigateTo("Pedidos")}
-                >
-                  <Text style={styles.showMoreText}>
-                    Carregar mais {orders.length - 3} pedidos
-                  </Text>
-                  <Ionicons name="chevron-down" size={18} color="#64748B" />
-                </Pressable>
-              )}
             </View>
           )}
 
-          <View style={styles.footerSpacing} />
+          <View style={{ height: 80 }} />
         </Animated.ScrollView>
 
-        {/* MENU LATERAL */}
+        {/* SIDE MENU MODAL */}
         <Modal
           visible={menuVisible}
           transparent
@@ -642,130 +419,53 @@ export default function DashboardScreen() {
           onRequestClose={toggleMenu}
           statusBarTranslucent
         >
-          <View style={styles.modernMenuOverlay}>
-            <Pressable 
-              style={StyleSheet.absoluteFill}
-              onPress={toggleMenu}
-            />
-            <Animated.View 
-              style={[
-                styles.modernMenuContainer,
-                { transform: [{ translateX: slideAnim }] }
-              ]}
-            >
-              <View style={styles.menuInnerWrapper}>
-                <View style={styles.modernMenuHeader}>
-                  <View style={styles.menuUserSection}>
-                    <View style={styles.modernMenuAvatar}>
-                      <Ionicons name="person" size={30} color="#0EA5E9" />
+          <View style={styles.menuOverlay}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={toggleMenu} />
+            <Animated.View style={[styles.menuContainer, { transform: [{ translateX: slideAnim }] }]}>
+              
+              {/* Menu Header */}
+              <View style={styles.menuHeader}>
+                <View style={styles.menuUser}>
+                    <View style={styles.menuAvatar}>
+                        <Text style={styles.menuAvatarText}>{user.email?.charAt(0).toUpperCase()}</Text>
                     </View>
-                    <View style={styles.menuUserDetailsContainer}>
-                      <Text style={styles.modernMenuUserName} numberOfLines={1}>
-                        {user?.displayName || 'Usuário'}
-                      </Text>
-                      <Text style={styles.modernMenuUserEmail} numberOfLines={1}>
-                        {user?.email}
-                      </Text>
+                    <View>
+                        <Text style={styles.menuHello}>Olá,</Text>
+                        <Text style={styles.menuEmail} numberOfLines={1}>{user.email?.split('@')[0]}</Text>
                     </View>
-                  </View>
-                  <Pressable 
-                    style={styles.modernCloseMenuButton} 
-                    onPress={toggleMenu}
-                  >
-                    <Ionicons name="close" size={24} color="#94A3B8" />
-                  </Pressable>
                 </View>
-
-                <ScrollView 
-                  style={styles.modernMenuScrollView} 
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={styles.modernMenuScrollContent}
-                  bounces={false}
-                >
-                  <View style={styles.modernMenuSection}>
-                    <Text style={styles.modernMenuSectionTitle}>PRINCIPAL</Text>
-                    <MenuItem 
-                      icon="home" 
-                      title="Dashboard" 
-                      onPress={() => navigateTo("Dashboard")} 
-                    />
-                    <MenuItem 
-                      icon="person" 
-                      title="Perfil" 
-                      onPress={() => navigateTo("Perfil", { userId: user?.uid })} 
-                    />
-                  </View>
-                  
-                  <View style={styles.modernMenuSection}>
-                    <Text style={styles.modernMenuSectionTitle}>GESTÃO</Text>
-                    <MenuItem 
-                      icon="water" 
-                      title="Tanques" 
-                      badge={summary.tanks} 
-                      onPress={() => navigateTo("Tanques")} 
-                    />
-                    <MenuItem 
-                      icon="fish" 
-                      title="Lotes" 
-                      badge={summary.lots} 
-                      onPress={() => navigateTo("Lotes")} 
-                    />
-                    {/* <-- 4.C MenuItem MODIFICADO --> */}
-                    <MenuItem 
-                      icon="dna"
-                      iconFamily="FontAwesome5"
-                      title="Espécies" 
-                      badge={summary.peixes} 
-                      onPress={() => navigateTo("Peixes")} 
-                    />
-                    <MenuItem 
-                      icon="restaurant" 
-                      title="Alimentação" 
-                      onPress={() => navigateTo("Alimentacao")} 
-                    />
-                  </View>
-                  
-                  <View style={styles.modernMenuSection}>
-                    <Text style={styles.modernMenuSectionTitle}>VENDAS</Text>
-                    <MenuItem 
-                      icon="receipt" 
-                      title="Pedidos" 
-                      badge={pendingOrders} 
-                      onPress={() => navigateTo("Pedidos")} 
-                    />
-                  </View>
-                  
-                  <View style={styles.modernMenuSection}>
-                    <Text style={styles.modernMenuSectionTitle}>ANÁLISES</Text>
-                    <MenuItem 
-                      icon="analytics" 
-                      title="Biometria" 
-                      onPress={() => navigateTo("Biometria")} 
-                    />
-                    <MenuItem 
-                      icon="document-text" 
-                      title="Relatórios" 
-                      onPress={() => navigateTo("Relatorios")} 
-                    />
-                  </View>
-                </ScrollView>
-
-                <View style={styles.modernMenuFooter}>
-                  <Pressable 
-                    style={({ pressed }) => [
-                      styles.modernLogoutButton,
-                      pressed && styles.modernLogoutButtonPressed
-                    ]} 
-                    onPress={handleLogout}
-                  >
-                    <View style={styles.logoutButtonContent}>
-                      <Ionicons name="log-out" size={22} color="#EF4444" />
-                      <Text style={styles.modernLogoutText}>Sair da Conta</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color="#EF4444" />
-                  </Pressable>
-                </View>
+                <Pressable onPress={toggleMenu} style={styles.menuCloseBtn}>
+                    <Ionicons name="close" size={24} color="#fff" />
+                </Pressable>
               </View>
+
+              <ScrollView style={styles.menuScroll} showsVerticalScrollIndicator={false}>
+                <View style={styles.menuGroup}>
+                    <Text style={styles.menuGroupTitle}>LOJA</Text>
+                    <MenuItem icon="home-outline" title="Dashboard" onPress={() => navigateTo("Dashboard")} />
+                    <MenuItem icon="grid-outline" title="Vitrine (Tanques)" badge={summary.tanks} onPress={() => navigateTo("Tanques")} />
+                    <MenuItem icon="cube-outline" title="Drops (Lotes)" badge={summary.lots} onPress={() => navigateTo("Lotes")} />
+                    <MenuItem icon="pricetags-outline" title="Modelos (Espécies)" badge={summary.peixes} onPress={() => navigateTo("Peixes")} />
+                </View>
+                
+                <View style={styles.menuGroup}>
+                    <Text style={styles.menuGroupTitle}>OPERAÇÕES</Text>
+                    <MenuItem icon="card-outline" title="Vendas" badge={pendingOrders} onPress={() => navigateTo("Pedidos")} />
+                    <MenuItem icon="sparkles-outline" title="Care (Alimentação)" onPress={() => navigateTo("Alimentacao")} />
+                    <MenuItem icon="scan-outline" title="Legit Check (Biometria)" onPress={() => navigateTo("Biometria")} />
+                </View>
+
+                <View style={styles.menuGroup}>
+                    <Text style={styles.menuGroupTitle}>CONTA</Text>
+                    <MenuItem icon="person-outline" title="Meu Perfil" onPress={() => navigateTo("Perfil", { userId: user.uid })} />
+                    <MenuItem icon="settings-outline" title="Configurações" onPress={() => {}} />
+                </View>
+              </ScrollView>
+
+              <Pressable style={styles.logoutButton} onPress={handleLogout}>
+                <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+                <Text style={styles.logoutText}>Sair da Conta</Text>
+              </Pressable>
             </Animated.View>
           </View>
         </Modal>
@@ -774,14 +474,12 @@ export default function DashboardScreen() {
   );
 }
 
-// ==================== STYLES ====================
-// Os estilos permanecem exatamente os mesmos do seu código original.
+// ==================== STYLES (DARK PREMIUM) ====================
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: '#0A0F1E',
+    backgroundColor: '#0A0F1E', // Fundo Dark Blue/Black
   },
-  
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -789,661 +487,359 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A0F1E',
   },
   
-  loadingContent: {
-    alignItems: 'center',
-  },
-  
-  loadingText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '700',
-    marginTop: 16,
-  },
-  
-  loadingSubtext: {
-    color: '#64748B',
-    fontSize: 14,
-    fontWeight: '500',
-    marginTop: 6,
-  },
-  
-  modernHeader: {
-    backgroundColor: '#0F172A',
-    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50) + 10,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(14, 165, 233, 0.15)',
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  
-  headerContent: {
+  // HEADER
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50) + 10,
+    paddingBottom: 15,
     paddingHorizontal: 20,
+    backgroundColor: '#0A0F1E',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
+    zIndex: 10,
   },
-  
-  modernHeaderButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(14, 165, 233, 0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(14, 165, 233, 0.2)',
+  headerIconBtn: {
+    padding: 8,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 12,
   },
-  
-  headerButtonPressed: {
-    backgroundColor: 'rgba(14, 165, 233, 0.2)',
-    transform: [{ scale: 0.94 }],
-  },
-  
-  headerCenterContent: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 16,
-  },
-  
-  logoContainer: {
+  brandContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 2,
   },
-  
-  modernHeaderTitle: {
+  brandTitle: {
     fontSize: 20,
     fontWeight: '900',
     color: '#fff',
-    letterSpacing: 0.5,
+    letterSpacing: 1,
   },
-  
-  modernHeaderSubtitle: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+  brandAccent: {
+    color: '#F59E0B', // Laranja
   },
-  
-  notificationBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: '#EF4444',
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
+  profileBtn: {},
+  avatarPlaceholder: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F59E0B',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 2,
-    borderColor: '#0F172A',
   },
-  
-  notificationBadgeText: {
+  avatarText: {
     color: '#fff',
-    fontSize: 10,
-    fontWeight: '800',
+    fontWeight: 'bold',
+    fontSize: 16,
   },
-  
+
+  // SCROLL
   scrollContainer: {
     flex: 1,
-  },
-  
-  modernScrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 50,
   },
   
-  modernGreetingSection: {
+  // WELCOME
+  welcomeSection: {
+    marginTop: 24,
     marginBottom: 24,
   },
-  
-  greetingHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  
-  greetingContent: {
-    flex: 1,
-  },
-  
-  modernGreetingText: {
-    fontSize: 27,
-    fontWeight: '900',
-    color: '#fff',
-    marginBottom: 6,
-    letterSpacing: 0.3,
-  },
-  
-  modernDateText: {
-    fontSize: 14,
-    color: '#64748B',
-    fontWeight: '600',
-    textTransform: 'capitalize',
-    letterSpacing: 0.2,
-  },
-  
-  modernStatsSection: {
-    marginBottom: 30,
-  },
-  
-  modernActionsSection: {
-    marginBottom: 30,
-  },
-  
-  modernOrdersSection: {
-    marginBottom: 20,
-  },
-  
-  sectionHeaderContainer: {
-    marginBottom: 16,
-  },
-  
-  modernSectionTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: '#fff',
-    letterSpacing: 0.3,
+  welcomeLabel: {
+    color: '#F59E0B',
+    fontSize: 12,
+    fontWeight: 'bold',
+    letterSpacing: 2,
     marginBottom: 4,
   },
-  
-  sectionTitleUnderline: {
-    width: 40,
-    height: 3,
-    backgroundColor: '#0EA5E9',
-    borderRadius: 2,
+  welcomeTitle: {
+    color: '#fff',
+    fontSize: 28,
+    fontWeight: '800',
   },
-  
-  ordersSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  
-  viewAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: 'rgba(14, 165, 233, 0.1)',
-  },
-  
-  viewAllButtonPressed: {
-    backgroundColor: 'rgba(14, 165, 233, 0.15)',
-    transform: [{ scale: 0.96 }],
-  },
-  
-  viewAllText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0EA5E9',
-  },
-  
+
+  // STATS GRID
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
+    marginBottom: 30,
   },
-  
   modernStatCard: {
     flex: 1,
     minWidth: (width - 52) / 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  
-  statCardHeader: {
-    marginBottom: 14,
-  },
-  
-  modernStatIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  
-  statCardBody: {
-    marginBottom: 10,
-  },
-  
-  modernStatValue: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#fff',
-    marginBottom: 3,
-    letterSpacing: 0.3,
-  },
-  
-  modernStatLabel: {
-    fontSize: 13,
-    color: '#94A3B8',
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-  
-  statCardFooter: {
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
-  },
-  
-  statIndicator: {
-    width: 30,
-    height: 3,
-    borderRadius: 2,
-  },
-  
-  modernActionsGrid: {
-    gap: 12,
-  },
-  
-  modernActionCard: {
+    backgroundColor: '#1E293B',
     borderRadius: 16,
     padding: 16,
-    marginBottom: 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
+  },
+  statHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  statLabel: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  statBar: {
+    height: 3,
+    borderRadius: 2,
+    width: 24,
+  },
+
+  // SECTIONS
+  sectionContainer: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    color: '#64748B',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 16,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  seeAllText: {
+    color: '#F59E0B',
+    fontSize: 13,
+    fontWeight: '600',
   },
   
+  // ACTION CARDS
+  cardsColumn: {
+    gap: 12,
+  },
+  modernActionCard: {
+    borderRadius: 16,
+    borderLeftWidth: 4,
+    overflow: 'hidden',
+  },
   actionCardLayout: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    padding: 16,
   },
-  
   actionCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: 16,
   },
-  
   modernIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: 42,
+    height: 42,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
   },
-  
   actionCardInfo: {
-    flex: 1,
+    justifyContent: 'center',
   },
-  
   modernCardTitle: {
-    fontSize: 16,
-    fontWeight: '800',
     color: '#fff',
-    marginBottom: 4,
-    letterSpacing: 0.2,
+    fontSize: 16,
+    fontWeight: '700',
   },
-  
-  modernValueContainer: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
+  modernCardSubtitle: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '500',
   },
-  
-  modernCardValue: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: 'rgba(255, 255, 255, 0.95)',
+  valueBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginLeft: 'auto',
+    marginRight: 10,
   },
-  
-  modernCardLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.7)',
+  valueText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
-  
   actionCardRight: {
-    marginLeft: 8,
+    justifyContent: 'center',
   },
-  
-  arrowCircle: {
+
+  // ORDERS LIST
+  ordersCard: {
+    backgroundColor: '#1E293B',
+    borderRadius: 16,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
+  },
+  orderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
+  },
+  orderIcon: {
     width: 32,
     height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.03)',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  
-  ordersListContainer: {
-    gap: 12,
-  },
-  
-  modernOrderCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  
-  orderCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  
-  orderCardHeaderLeft: {
-    flex: 1,
     marginRight: 12,
   },
-  
-  modernOrderClient: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#fff',
-    marginBottom: 4,
-    letterSpacing: 0.2,
-  },
-  
-  modernOrderProduct: {
-    fontSize: 13,
-    color: '#94A3B8',
-    fontWeight: '600',
-  },
-  
-  modernStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  
-  modernStatusText: {
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  
-  orderCardDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    marginBottom: 12,
-  },
-  
-  orderCardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  
-  modernOrderInfoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  
-  orderInfoIconBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  
-  modernOrderInfoText: {
-    fontSize: 12,
-    color: '#E2E8F0',
-    fontWeight: '700',
-  },
-  
-  showMoreButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  
-  showMoreButtonPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    transform: [{ scale: 0.98 }],
-  },
-  
-  showMoreText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  
-  footerSpacing: {
-    height: 40,
-  },
-  
-  modernMenuOverlay: {
+  orderInfo: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+  },
+  orderClient: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  orderProduct: {
+    color: '#64748B',
+    fontSize: 12,
+  },
+  orderMeta: {
+    alignItems: 'flex-end',
+  },
+  orderValue: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  orderStatus: {
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginTop: 2,
+  },
+
+  // MENU MODAL
+  menuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
     flexDirection: 'row',
   },
-  
-  modernMenuContainer: {
-    width: width * 0.8,
-    backgroundColor: '#1E293B',
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 16,
+  menuContainer: {
+    width: '80%',
+    backgroundColor: '#0F172A',
     height: '100%',
+    borderRightWidth: 1,
+    borderRightColor: 'rgba(255,255,255,0.1)',
   },
-  
-  menuInnerWrapper: {
-    flex: 1,
-    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50),
-  },
-  
-  modernMenuHeader: {
+  menuHeader: {
+    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50) + 20,
+    paddingHorizontal: 20,
+    paddingBottom: 30,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
-    backgroundColor: 'rgba(14, 165, 233, 0.05)',
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
-  
-  menuUserSection: {
+  menuUser: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: 12,
   },
-  
-  modernMenuAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(14, 165, 233, 0.15)',
+  menuAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F59E0B',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
-    borderWidth: 2,
-    borderColor: 'rgba(14, 165, 233, 0.3)',
   },
-  
-  menuUserDetailsContainer: {
-    flex: 1,
-  },
-  
-  modernMenuUserName: {
-    fontSize: 17,
-    fontWeight: '800',
+  menuAvatarText: {
     color: '#fff',
-    marginBottom: 3,
-    letterSpacing: 0.2,
+    fontSize: 18,
+    fontWeight: 'bold',
   },
-  
-  modernMenuUserEmail: {
-    fontSize: 12,
+  menuHello: {
     color: '#94A3B8',
-    fontWeight: '600',
+    fontSize: 12,
   },
-  
-  modernCloseMenuButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    justifyContent: 'center',
-    alignItems: 'center',
+  menuEmail: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16,
+    maxWidth: 160,
   },
-  
-  modernMenuScrollView: {
+  menuCloseBtn: {
+    padding: 8,
+  },
+  menuScroll: {
     flex: 1,
+    paddingVertical: 20,
   },
-  
-  modernMenuScrollContent: {
-    padding: 16,
-    paddingBottom: 100,
+  menuGroup: {
+    marginBottom: 24,
   },
-  
-  modernMenuSection: {
-    marginBottom: 26,
-  },
-  
-  modernMenuSectionTitle: {
-    fontSize: 11,
+  menuGroupTitle: {
+    color: '#475569',
+    fontSize: 12,
     fontWeight: '800',
-    color: '#64748B',
-    paddingHorizontal: 12,
-    marginBottom: 10,
-    textTransform: 'uppercase',
     letterSpacing: 1,
+    marginLeft: 20,
+    marginBottom: 10,
   },
-  
   modernMenuItem: {
-    borderRadius: 12,
-    marginBottom: 4,
-    backgroundColor: 'transparent',
-  },
-  
-  modernMenuItemPressed: {
-    backgroundColor: 'rgba(14, 165, 233, 0.12)',
-  },
-  
-  menuItemLayout: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 20,
   },
-  
+  modernMenuItemPressed: {
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
   menuItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: 14,
   },
-  
-  modernMenuIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(14, 165, 233, 0.15)',
-    justifyContent: 'center',
+  menuIconBox: {
+    width: 24,
     alignItems: 'center',
-    marginRight: 14,
   },
-  
-  modernMenuItemText: {
+  menuItemText: {
     color: '#E2E8F0',
     fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontWeight: '500',
   },
-  
-  menuItemRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  menuBadge: {
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
   },
-  
-  modernMenuBadge: {
-    backgroundColor: '#0EA5E9',
-    borderRadius: 12,
-    minWidth: 24,
-    height: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 7,
-  },
-  
-  modernMenuBadgeText: {
+  menuBadgeText: {
     color: '#fff',
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
-  
-  modernMenuFooter: {
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
-    backgroundColor: 'rgba(239, 68, 68, 0.03)',
-  },
-  
-  modernLogoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderRadius: 12,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.2)',
-  },
-  
-  modernLogoutButtonPressed: {
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    transform: [{ scale: 0.98 }],
-  },
-  
-  logoutButtonContent: {
+  logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    padding: 20,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+    marginBottom: 20,
   },
-  
-  modernLogoutText: {
+  logoutText: {
     color: '#EF4444',
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

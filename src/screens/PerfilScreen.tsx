@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from "@react-navigation/native";
 import { get, ref, update } from "firebase/database";
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Animated,
-  Dimensions,
+  ImageBackground,
   KeyboardAvoidingView,
+  KeyboardTypeOptions,
   Platform,
   Pressable,
   ScrollView,
@@ -19,7 +20,18 @@ import {
 } from "react-native";
 import { auth, database } from "../services/connectionFirebase";
 
-const { width, height } = Dimensions.get('window');
+// ==================== INTERFACES ====================
+interface InputFieldProps {
+  label: string;
+  value: string;
+  // CORREÇÃO: Adicionado '?' para tornar opcional (pois o campo email não usa)
+  onChangeText?: (text: string) => void; 
+  placeholder?: string;
+  keyboardType?: KeyboardTypeOptions;
+  editable?: boolean;
+  icon: keyof typeof Ionicons.glyphMap;
+  maxLength?: number;
+}
 
 // ==================== COMPONENTE DE INPUT MEMOIZADO ====================
 const InputField = memo(({ 
@@ -31,43 +43,45 @@ const InputField = memo(({
   editable = true, 
   icon, 
   maxLength 
-}: any) => {
+}: InputFieldProps) => {
   const [isFocused, setIsFocused] = useState(false);
   
   return (
     <View style={styles.modernInputContainer}>
-      <View style={styles.modernLabelRow}>
-        <View style={[
-          styles.iconBox,
-          isFocused && styles.iconBoxFocused,
-          !editable && styles.iconBoxDisabled
-        ]}>
-          <Ionicons name={icon} size={18} color={isFocused ? "#0EA5E9" : editable ? "#64748B" : "#94A3B8"} />
-        </View>
-        <Text style={[
-          styles.modernLabel,
-          isFocused && styles.modernLabelFocused,
-          !editable && styles.modernLabelDisabled
-        ]}>
-          {label}
-        </Text>
+      <Text style={[
+        styles.modernLabel,
+        isFocused && styles.modernLabelFocused,
+        !editable && styles.modernLabelDisabled
+      ]}>
+        {label}
+      </Text>
+      <View style={[
+        styles.inputWrapper,
+        isFocused && styles.inputWrapperFocused,
+        !editable && styles.inputWrapperDisabled
+      ]}>
+        <Ionicons 
+          name={icon} 
+          size={20} 
+          color={isFocused ? "#F59E0B" : editable ? "#64748B" : "#475569"} 
+          style={styles.inputIcon}
+        />
+        <TextInput
+          style={[
+            styles.modernInput,
+            !editable && styles.modernInputDisabled
+          ]}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          keyboardType={keyboardType}
+          editable={editable}
+          placeholderTextColor="#475569"
+          maxLength={maxLength}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+        />
       </View>
-      <TextInput
-        style={[
-          styles.modernInput,
-          isFocused && styles.modernInputFocused,
-          !editable && styles.modernInputDisabled
-        ]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        keyboardType={keyboardType}
-        editable={editable}
-        placeholderTextColor="#94A3B8"
-        maxLength={maxLength}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-      />
     </View>
   );
 });
@@ -77,9 +91,10 @@ export default function PerfilScreen() {
   const navigation = useNavigation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const fadeAnim = useState(new Animated.Value(0))[0];
-  const slideAnim = useState(new Animated.Value(30))[0];
-  const headerAnim = useState(new Animated.Value(-100))[0];
+  
+  // Animações
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
   
   const [profile, setProfile] = useState({
     nome: "",
@@ -104,16 +119,17 @@ export default function PerfilScreen() {
       if (snapshot.exists()) {
         setProfile(snapshot.val());
       }
-    }).catch(error => {
-      Alert.alert("Erro", "Não foi possível carregar os dados do perfil.");
-    }).finally(() => {
+    })
+    .catch(() => {
+      Alert.alert("Erro", "Não foi possível carregar os dados.");
+    })
+    .finally(() => {
       setLoading(false);
       
-      // Animações de entrada
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 500,
+          duration: 600,
           useNativeDriver: true,
         }),
         Animated.spring(slideAnim, {
@@ -122,19 +138,13 @@ export default function PerfilScreen() {
           friction: 8,
           useNativeDriver: true,
         }),
-        Animated.timing(headerAnim, {
-          toValue: 0,
-          duration: 600,
-          useNativeDriver: true,
-        }),
       ]).start();
     });
-  }, [user, navigation]);
+  }, [user, navigation, fadeAnim, slideAnim]);
 
   const handleSave = async () => {
     if (!user) return;
     
-    // Validação
     if (!profile.nome.trim()) {
       Alert.alert("Atenção", "Por favor, informe seu nome completo.");
       return;
@@ -144,10 +154,10 @@ export default function PerfilScreen() {
     try {
       const userRef = ref(database, `users/${user.uid}/profile`);
       await update(userRef, profile);
-      Alert.alert("Sucesso", "Perfil atualizado com sucesso!", [
+      Alert.alert("Sucesso", "Perfil atualizado!", [
         { text: "OK", onPress: () => navigation.goBack() }
       ]);
-    } catch (error) {
+    } catch {
       Alert.alert("Erro", "Não foi possível salvar as alterações.");
     } finally {
       setSaving(false);
@@ -157,607 +167,445 @@ export default function PerfilScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <View style={styles.loadingContent}>
-          <ActivityIndicator size="large" color="#0EA5E9" />
-          <Text style={styles.loadingText}>Carregando perfil...</Text>
-          <Text style={styles.loadingSubtext}>Aguarde um momento</Text>
-        </View>
+        <ActivityIndicator size="large" color="#F59E0B" />
+        <Text style={styles.loadingText}>Carregando perfil...</Text>
       </View>
     );
   }
 
   return (
-    <>
-      <StatusBar barStyle="light-content" backgroundColor="#0A0F1E" translucent />
+    <ImageBackground 
+      source={require('../../assets/images/logo.jpg')}
+      style={styles.backgroundImage}
+      blurRadius={15}
+    >
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <View style={styles.overlay} />
       
-      <View style={styles.modernContainer}>
-        {/* HEADER FLUTUANTE */}
-        <Animated.View 
-          style={[
-            styles.floatingHeader,
-            { transform: [{ translateY: headerAnim }] }
-          ]}
+      <KeyboardAvoidingView 
+        style={{ flex: 1 }} 
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView 
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
         >
-          <Pressable
-            style={({ pressed }) => [
-              styles.backButton,
-              pressed && styles.backButtonPressed
-            ]}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color="#fff" />
-          </Pressable>
-          
-          <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>Meu Perfil</Text>
-            <Text style={styles.headerSubtitle}>Editar Informações</Text>
+          {/* HEADER */}
+          <View style={styles.headerRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && styles.buttonPressed
+              ]}
+              onPress={() => navigation.goBack()}
+            >
+              <Ionicons name="arrow-back" size={24} color="#fff" />
+            </Pressable>
+            <Text style={styles.headerTitle}>Member Profile</Text>
+            <View style={{width: 40}} /> 
           </View>
-          
-          <View style={styles.headerPlaceholder} />
-        </Animated.View>
 
-        <KeyboardAvoidingView 
-          style={{ flex: 1 }} 
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <ScrollView 
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.scrollContent}
+          {/* MEMBER CARD */}
+          <Animated.View 
+            style={[
+              styles.memberCard,
+              { 
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }]
+              }
+            ]}
           >
-            {/* CARD DE AVATAR */}
-            <Animated.View 
-              style={[
-                styles.avatarCard,
-                { 
-                  opacity: fadeAnim,
-                  transform: [{ translateY: slideAnim }]
-                }
-              ]}
-            >
-              <View style={styles.avatarSection}>
-                <View style={styles.modernAvatar}>
-                  <View style={styles.avatarInner}>
-                    <Ionicons name="person" size={48} color="#0EA5E9" />
-                  </View>
-                  <View style={styles.avatarBadge}>
-                    <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                  </View>
-                </View>
-                <View style={styles.userInfoSection}>
-                  <Text style={styles.modernUserName}>
-                    {profile.nome || "Usuário"}
+            <View style={styles.memberCardGlow} />
+            <View style={styles.memberCardTop}>
+              <Ionicons name="footsteps" size={32} color="#F59E0B" />
+              <View style={styles.memberBadge}>
+                <Text style={styles.memberBadgeText}>VIP MEMBER</Text>
+              </View>
+            </View>
+            
+            <View style={styles.memberCardContent}>
+              <Text style={styles.memberLabel}>NOME DO MEMBRO</Text>
+              <Text style={styles.memberName} numberOfLines={1}>
+                {profile.nome.toUpperCase() || "USUÁRIO NINE HALF"}
+              </Text>
+              
+              <View style={styles.memberDetailsRow}>
+                <View>
+                  <Text style={styles.memberLabel}>ID</Text>
+                  <Text style={styles.memberValue}>
+                    {user?.uid.substring(0, 8).toUpperCase()}
                   </Text>
-                  <Text style={styles.modernUserEmail}>{user?.email}</Text>
-                  <View style={styles.userTagContainer}>
-                    <View style={styles.userTag}>
-                      <Ionicons name="shield-checkmark" size={12} color="#0EA5E9" />
-                      <Text style={styles.userTagText}>Verificado</Text>
-                    </View>
-                  </View>
+                </View>
+                <View>
+                  <Text style={styles.memberLabel}>DESDE</Text>
+                  <Text style={styles.memberValue}>2025</Text>
                 </View>
               </View>
-            </Animated.View>
+            </View>
+          </Animated.View>
 
-            {/* CARD DO FORMULÁRIO */}
-            <Animated.View 
-              style={[
-                styles.formCard,
-                { opacity: fadeAnim }
-              ]}
-            >
-              <View style={styles.formHeader}>
-                <Ionicons name="create-outline" size={24} color="#0EA5E9" />
-                <View style={styles.formHeaderText}>
-                  <Text style={styles.formTitle}>Informações Pessoais</Text>
-                  <Text style={styles.formSubtitle}>Mantenha seus dados atualizados</Text>
-                </View>
-              </View>
+          {/* FORMULÁRIO */}
+          <Animated.View 
+            style={[
+              styles.formContainer,
+              { opacity: fadeAnim }
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <Ionicons name="person-outline" size={20} color="#F59E0B" />
+              <Text style={styles.sectionTitle}>Dados Pessoais</Text>
+            </View>
 
-              <View style={styles.formBody}>
+            <InputField
+              label="Nome Completo"
+              icon="person-outline"
+              value={profile.nome}
+              onChangeText={(text: string) => setProfile(p => ({ ...p, nome: text }))}
+              placeholder="Seu nome completo"
+            />
+
+            <InputField
+              label="E-mail"
+              icon="mail-outline"
+              value={user?.email || ""}
+              editable={false}
+              placeholder="Seu e-mail"
+            />
+
+            <InputField
+              label="Celular / WhatsApp"
+              icon="call-outline"
+              value={profile.telefone}
+              onChangeText={(text: string) => setProfile(p => ({ ...p, telefone: text }))}
+              placeholder="(00) 00000-0000"
+              keyboardType="phone-pad"
+            />
+
+            <View style={styles.divider} />
+
+            <View style={styles.sectionHeader}>
+              <Ionicons name="location-outline" size={20} color="#F59E0B" />
+              <Text style={styles.sectionTitle}>Envio & Preferências</Text>
+            </View>
+
+            <InputField
+              label="Endereço Principal"
+              icon="home-outline"
+              value={profile.nomePropriedade}
+              onChangeText={(text: string) => setProfile(p => ({ ...p, nomePropriedade: text }))}
+              placeholder="Rua, Número, Bairro..."
+            />
+
+            <View style={styles.rowInputs}>
+              <View style={{flex: 2, marginRight: 12}}>
                 <InputField
-                  label="Nome Completo"
-                  icon="person-outline"
-                  value={profile.nome}
-                  onChangeText={(text: string) => setProfile(p => ({ ...p, nome: text }))}
-                  placeholder="Seu nome completo"
-                />
-
-                <InputField
-                  label="E-mail"
-                  icon="mail-outline"
-                  value={user?.email || ""}
-                  editable={false}
-                  placeholder="Seu e-mail"
-                />
-
-                <InputField
-                  label="Telefone"
-                  icon="call-outline"
-                  value={profile.telefone}
-                  onChangeText={(text: string) => setProfile(p => ({ ...p, telefone: text }))}
-                  placeholder="(00) 00000-0000"
-                  keyboardType="phone-pad"
-                />
-
-                <View style={styles.divider} />
-
-                <View style={styles.sectionHeader}>
-                  <Ionicons name="business" size={20} color="#0EA5E9" />
-                  <Text style={styles.sectionTitle}>Propriedade</Text>
-                </View>
-
-                <InputField
-                  label="Nome da Propriedade"
+                  label="Cidade"
                   icon="business-outline"
-                  value={profile.nomePropriedade}
-                  onChangeText={(text: string) => setProfile(p => ({ ...p, nomePropriedade: text }))}
-                  placeholder="Ex: Sítio Águas Claras"
+                  value={profile.cidade}
+                  onChangeText={(text: string) => setProfile(p => ({ ...p, cidade: text }))}
+                  placeholder="Sua cidade"
                 />
-
-                <View style={styles.modernRow}>
-                  <View style={styles.modernHalfInput}>
-                    <InputField
-                      label="Cidade"
-                      icon="location-outline"
-                      value={profile.cidade}
-                      onChangeText={(text: string) => setProfile(p => ({ ...p, cidade: text }))}
-                      placeholder="Sua cidade"
-                    />
-                  </View>
-                  <View style={styles.modernHalfInput}>
-                    <InputField
-                      label="Estado"
-                      icon="map-outline"
-                      value={profile.estado}
-                      onChangeText={(text: string) => setProfile(p => ({ ...p, estado: text.toUpperCase() }))}
-                      placeholder="UF"
-                      maxLength={2}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.divider} />
-
-                <View style={styles.sectionHeader}>
-                  <Ionicons name="fish" size={20} color="#0EA5E9" />
-                  <Text style={styles.sectionTitle}>Produção</Text>
-                </View>
-
+              </View>
+              <View style={{flex: 1}}>
                 <InputField
-                  label="Tipo de Produção"
-                  icon="fish-outline"
-                  value={profile.productionType}
-                  onChangeText={(text: string) => setProfile(p => ({ ...p, productionType: text }))}
-                  placeholder="Ex: Cria e Engorda de Tilápias"
+                  label="UF"
+                  icon="map-outline"
+                  value={profile.estado}
+                  onChangeText={(text: string) => setProfile(p => ({ ...p, estado: text.toUpperCase() }))}
+                  placeholder="XX"
+                  maxLength={2}
                 />
               </View>
+            </View>
 
-              {/* BOTÕES DE AÇÃO */}
-              <View style={styles.actionsContainer}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.modernCancelButton,
-                    pressed && styles.buttonPressed
-                  ]}
-                  onPress={() => navigation.goBack()}
-                >
-                  <Ionicons name="close-outline" size={20} color="#64748B" />
-                  <Text style={styles.modernCancelText}>Cancelar</Text>
-                </Pressable>
+            <InputField
+              label="Tamanho Padrão (US)"
+              icon="resize-outline"
+              value={profile.productionType}
+              onChangeText={(text: string) => setProfile(p => ({ ...p, productionType: text }))}
+              placeholder="Ex: 9.5, 10, 11..."
+            />
+          </Animated.View>
 
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.modernSaveButton,
-                    pressed && styles.buttonPressed,
-                    saving && styles.modernSaveButtonDisabled
-                  ]}
-                  onPress={handleSave}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <>
-                      <ActivityIndicator size="small" color="#fff" />
-                      <Text style={styles.modernSaveText}>Salvando...</Text>
-                    </>
-                  ) : (
-                    <>
-                      <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
-                      <Text style={styles.modernSaveText}>Salvar Alterações</Text>
-                    </>
-                  )}
-                </Pressable>
-              </View>
-            </Animated.View>
+          {/* BOTÕES */}
+          <View style={styles.actionsContainer}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.cancelButton,
+                pressed && styles.buttonPressed
+              ]}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.cancelText}>Voltar</Text>
+            </Pressable>
 
-            <View style={styles.bottomSpacing} />
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </View>
-    </>
+            <Pressable
+              style={({ pressed }) => [
+                styles.saveButton,
+                pressed && styles.buttonPressed,
+                saving && styles.saveButtonDisabled
+              ]}
+              onPress={handleSave}
+              disabled={saving}
+            >
+              {saving ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Ionicons name="save-outline" size={20} color="#fff" />
+              )}
+              <Text style={styles.saveText}>{saving ? "Salvando..." : "Salvar Alterações"}</Text>
+            </Pressable>
+          </View>
+
+          <View style={{height: 40}} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
 
-// ==================== STYLES ====================
 const styles = StyleSheet.create({
-  modernContainer: {
+  backgroundImage: {
     flex: 1,
     backgroundColor: '#0A0F1E',
   },
-  
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(10, 15, 30, 0.9)',
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#0A0F1E',
   },
-  
-  loadingContent: {
-    alignItems: 'center',
-  },
-  
   loadingText: {
     marginTop: 16,
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '700',
+    color: '#94A3B8',
+    fontSize: 16,
   },
   
-  loadingSubtext: {
-    marginTop: 6,
-    color: '#64748B',
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  
-  // HEADER FLUTUANTE
-  floatingHeader: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 100,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50) + 10,
-    paddingBottom: 14,
-    backgroundColor: '#0F172A',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(14, 165, 233, 0.15)',
-  },
-  
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(14, 165, 233, 0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(14, 165, 233, 0.2)',
-  },
-  
-  backButtonPressed: {
-    backgroundColor: 'rgba(14, 165, 233, 0.2)',
-    transform: [{ scale: 0.94 }],
-  },
-  
-  headerTitleContainer: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 16,
-  },
-  
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#fff',
-    letterSpacing: 0.3,
-  },
-  
-  headerSubtitle: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  
-  headerPlaceholder: {
-    width: 42,
-  },
-  
-  // SCROLL CONTENT
   scrollContent: {
-    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50) + 70,
+    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 50) + 10,
     paddingHorizontal: 20,
     paddingBottom: 30,
   },
   
-  // AVATAR CARD
-  avatarCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  
-  avatarSection: {
+  headerRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 24,
   },
-  
-  modernAvatar: {
-    position: 'relative',
-    marginRight: 18,
-  },
-  
-  avatarInner: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: 'rgba(14, 165, 233, 0.15)',
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: 'rgba(14, 165, 233, 0.3)',
   },
-  
-  avatarBadge: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
-    padding: 2,
-  },
-  
-  userInfoSection: {
-    flex: 1,
-  },
-  
-  modernUserName: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#fff',
-    marginBottom: 4,
-    letterSpacing: 0.3,
-  },
-  
-  modernUserEmail: {
-    fontSize: 14,
-    color: '#94A3B8',
-    fontWeight: '600',
-    marginBottom: 10,
-  },
-  
-  userTagContainer: {
-    flexDirection: 'row',
-  },
-  
-  userTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(14, 165, 233, 0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  
-  userTagText: {
-    fontSize: 11,
+  headerTitle: {
+    fontSize: 18,
     fontWeight: '700',
-    color: '#0EA5E9',
-    textTransform: 'uppercase',
+    color: '#fff',
     letterSpacing: 0.5,
   },
   
-  // FORM CARD
-  formCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 20,
-    padding: 20,
+  memberCard: {
+    height: 200,
+    borderRadius: 24,
+    backgroundColor: '#1E293B',
+    padding: 24,
+    marginBottom: 32,
+    justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+    position: 'relative',
   },
-  
-  formHeader: {
+  memberCardGlow: {
+    position: 'absolute',
+    top: -50,
+    right: -50,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: '#F59E0B',
+    opacity: 0.15,
+    shadowColor: "#F59E0B",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 40,
+    elevation: 10,
+  },
+  memberCardTop: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
   },
-  
-  formHeaderText: {
-    marginLeft: 12,
-    flex: 1,
+  memberBadge: {
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.3)',
   },
-  
-  formTitle: {
-    fontSize: 19,
+  memberBadgeText: {
+    color: '#F59E0B',
+    fontSize: 10,
     fontWeight: '800',
-    color: '#fff',
-    marginBottom: 2,
-    letterSpacing: 0.3,
+    letterSpacing: 1,
   },
-  
-  formSubtitle: {
-    fontSize: 13,
+  memberCardContent: {
+    marginTop: 'auto',
+  },
+  memberLabel: {
     color: '#64748B',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  memberName: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    marginBottom: 16,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  memberDetailsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  memberValue: {
+    color: '#E2E8F0',
+    fontSize: 14,
     fontWeight: '600',
+    letterSpacing: 1,
   },
-  
-  formBody: {
-    marginBottom: 20,
+
+  formContainer: {
+    marginBottom: 24,
   },
-  
-  divider: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    marginVertical: 20,
-  },
-  
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginBottom: 16,
   },
-  
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#E2E8F0',
-    letterSpacing: 0.3,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    marginVertical: 24,
+  },
+  rowInputs: {
+    flexDirection: 'row',
   },
   
-  // INPUT FIELD
   modernInputContainer: {
-    marginBottom: 18,
+    marginBottom: 16,
   },
-  
-  modernLabelRow: {
+  modernLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94A3B8',
+    marginBottom: 6,
+    marginLeft: 4,
+  },
+  modernLabelFocused: {
+    color: '#F59E0B',
+  },
+  modernLabelDisabled: {
+    color: '#475569',
+  },
+  inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
-  },
-  
-  iconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  
-  iconBoxFocused: {
-    backgroundColor: 'rgba(14, 165, 233, 0.15)',
-    borderColor: 'rgba(14, 165, 233, 0.3)',
-  },
-  
-  iconBoxDisabled: {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  
-  modernLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.2,
-  },
-  
-  modernLabelFocused: {
-    color: '#0EA5E9',
-  },
-  
-  modernLabelDisabled: {
-    color: '#64748B',
-  },
-  
-  modernInput: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    backgroundColor: '#1E293B',
     borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
+  },
+  inputWrapperFocused: {
+    borderColor: '#F59E0B',
+    backgroundColor: 'rgba(245, 158, 11, 0.05)',
+  },
+  inputWrapperDisabled: {
+    backgroundColor: 'rgba(0,0,0,0.2)',
+    borderColor: 'transparent',
+  },
+  inputIcon: {
+    paddingLeft: 12,
+  },
+  modernInput: {
+    flex: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 10,
     fontSize: 15,
     color: '#fff',
-    fontWeight: '600',
+    fontWeight: '500',
   },
-  
-  modernInputFocused: {
-    backgroundColor: 'rgba(14, 165, 233, 0.08)',
-    borderColor: 'rgba(14, 165, 233, 0.3)',
-  },
-  
   modernInputDisabled: {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
     color: '#64748B',
-    borderColor: 'rgba(255, 255, 255, 0.05)',
   },
-  
-  modernRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  
-  modernHalfInput: {
-    flex: 1,
-  },
-  
-  // ACTIONS
+
   actionsContainer: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 8,
   },
-  
-  modernCancelButton: {
+  cancelButton: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  
-  modernSaveButton: {
-    flex: 1,
+  cancelText: {
+    color: '#94A3B8',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  saveButton: {
+    flex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0EA5E9',
     paddingVertical: 16,
-    borderRadius: 12,
-    shadowColor: '#0EA5E9',
+    borderRadius: 14,
+    backgroundColor: '#F59E0B',
+    shadowColor: '#F59E0B',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 4,
   },
-  
-  modernSaveButtonDisabled: {
-    backgroundColor: '#0284C7',
+  saveButtonDisabled: {
+    backgroundColor: '#D97706',
     opacity: 0.7,
   },
-  
-  buttonPressed: {
-    transform: [{ scale: 0.97 }],
-    opacity: 0.9,
-  },
-  
-  modernCancelText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.2,
-  },
-  
-  modernSaveText: {
-    fontSize: 15,
-    fontWeight: '700',
+  saveText: {
     color: '#fff',
-    letterSpacing: 0.2,
+    fontWeight: '800',
+    fontSize: 15,
+    letterSpacing: 0.5,
   },
-  
-  bottomSpacing: {
-    height: 30,
+  buttonPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
   },
 });

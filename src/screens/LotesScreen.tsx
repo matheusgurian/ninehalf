@@ -12,6 +12,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -57,117 +58,142 @@ const LoteForm = memo(({
   isEditing 
 }: LoteFormProps) => {
   const today = new Date().toISOString().split('T')[0];
+  // Estimativa padrão para "Fim da Temporada"
   const estimatedDate = new Date();
-  estimatedDate.setMonth(estimatedDate.getMonth() + 6); // +6 meses estimado
+  estimatedDate.setMonth(estimatedDate.getMonth() + 3); 
   const defaultEstimatedDate = estimatedDate.toISOString().split('T')[0];
 
   return (
     <ScrollView style={styles.formContainer} showsVerticalScrollIndicator={false}>
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Nome do Lote *</Text>
-        <TextInput 
-          style={styles.input} 
-          placeholder="Ex: LOTE-2025-A" 
-          value={formState.nomeLote} 
-          onChangeText={v => onFormChange('nomeLote', v)} 
-        />
+        <Text style={styles.inputLabel}>Nome do Drop (Coleção) *</Text>
+        <View style={styles.inputWithIcon}>
+          <Ionicons name="pricetag-outline" size={20} color="#0EA5E9" style={styles.inputIcon} />
+          <TextInput 
+            style={styles.input} 
+            placeholder="Ex: DROP-SUMMER-25" 
+            value={formState.nomeLote} 
+            onChangeText={v => onFormChange('nomeLote', v)} 
+            placeholderTextColor="#64748B"
+          />
+        </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Espécie *</Text>
+        <Text style={styles.inputLabel}>Modelo (Silhueta) *</Text>
         <Pressable style={styles.selectButton} onPress={onSelectEspecie}>
-          <Text style={[styles.selectButtonText, !selectedPeixe && styles.placeholderText]}>
-            {selectedPeixe ? `${selectedPeixe.nomePopular}` : "Selecione uma espécie"}
-          </Text>
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <Ionicons name="footsteps-outline" size={20} color="#0EA5E9" style={{marginRight: 10}} />
+            <Text style={[styles.selectButtonText, !selectedPeixe && styles.placeholderText]}>
+              {selectedPeixe ? `${selectedPeixe.nomePopular}` : "Selecione um modelo"}
+            </Text>
+          </View>
           <Ionicons name="chevron-down" size={20} color="#64748B" />
         </Pressable>
       </View>
 
       <View style={styles.inputRow}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Quantidade *</Text>
-          <TextInput 
-            style={styles.input} 
-            placeholder="0" 
-            value={formState.quantidade} 
-            onChangeText={v => onFormChange('quantidade', v)} 
-            keyboardType="numeric" 
-          />
+        <View style={[styles.inputGroup, {flex: 1}]}>
+          <Text style={styles.inputLabel}>Qtd. Pares *</Text>
+          <View style={styles.inputWithIcon}>
+            <Ionicons name="layers-outline" size={20} color="#0EA5E9" style={styles.inputIcon} />
+            <TextInput 
+              style={styles.input} 
+              placeholder="0" 
+              value={formState.quantidade} 
+              onChangeText={v => onFormChange('quantidade', v)} 
+              keyboardType="numeric" 
+              placeholderTextColor="#64748B"
+            />
+          </View>
         </View>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Peso Inicial (g) *</Text>
-          <TextInput 
-            style={styles.input} 
-            placeholder="0.0" 
-            value={formState.pesoInicialMedio} 
-            onChangeText={v => onFormChange('pesoInicialMedio', v)} 
-            keyboardType="numeric" 
-          />
+        <View style={[styles.inputGroup, {flex: 1}]}>
+          <Text style={styles.inputLabel}>Valor Unit. (R$) *</Text>
+          <View style={styles.inputWithIcon}>
+            <Ionicons name="cash-outline" size={20} color="#10B981" style={styles.inputIcon} />
+            <TextInput 
+              style={styles.input} 
+              placeholder="0.00" 
+              value={formState.pesoInicialMedio} 
+              onChangeText={v => onFormChange('pesoInicialMedio', v)} 
+              keyboardType="numeric" 
+              placeholderTextColor="#64748B"
+            />
+          </View>
         </View>
       </View>
 
       <View style={styles.inputRow}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Comprimento (cm)</Text>
+        <View style={[styles.inputGroup, {flex: 1}]}>
+          <Text style={styles.inputLabel}>Tam. Ref (US)</Text>
           <TextInput 
             style={styles.input} 
-            placeholder="0.0" 
+            placeholder="Ex: 9.5" 
             value={formState.comprimentoInicialMedio} 
             onChangeText={v => onFormChange('comprimentoInicialMedio', v)} 
             keyboardType="numeric" 
+            placeholderTextColor="#64748B"
           />
         </View>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Fornecedor</Text>
+        <View style={[styles.inputGroup, {flex: 1.5}]}>
+          <Text style={styles.inputLabel}>Collab / Fornecedor</Text>
           <TextInput 
             style={styles.input} 
-            placeholder="Nome do fornecedor" 
+            placeholder="Marca parceira" 
             value={formState.fornecedor} 
             onChangeText={v => onFormChange('fornecedor', v)} 
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.inputRow}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Data Início *</Text>
+        <View style={[styles.inputGroup, {flex: 1}]}>
+          <Text style={styles.inputLabel}>Lançamento *</Text>
           <TextInput 
             style={styles.input} 
             placeholder="YYYY-MM-DD"
             value={formState.dataInicio || today}
             onChangeText={v => onFormChange('dataInicio', v)}
+            placeholderTextColor="#64748B"
           />
         </View>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Previsão Colheita</Text>
+        <View style={[styles.inputGroup, {flex: 1}]}>
+          <Text style={styles.inputLabel}>Encerramento</Text>
           <TextInput 
             style={styles.input} 
             placeholder="YYYY-MM-DD"
             value={formState.dataEstimadaColheita || defaultEstimatedDate}
             onChangeText={v => onFormChange('dataEstimadaColheita', v)}
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Tanque *</Text>
+        <Text style={styles.inputLabel}>Localização (Setor) *</Text>
         <Pressable style={styles.selectButton} onPress={onSelectTanque}>
-          <Text style={[styles.selectButtonText, !selectedTanque && styles.placeholderText]}>
-            {selectedTanque ? `${selectedTanque.name} - ${selectedTanque.location}` : "Selecione um tanque"}
-          </Text>
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <Ionicons name="grid-outline" size={20} color="#0EA5E9" style={{marginRight: 10}} />
+            <Text style={[styles.selectButtonText, !selectedTanque && styles.placeholderText]}>
+              {selectedTanque ? `${selectedTanque.name} - ${selectedTanque.location}` : "Selecione um setor"}
+            </Text>
+          </View>
           <Ionicons name="chevron-down" size={20} color="#64748B" />
         </Pressable>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Observações</Text>
+        <Text style={styles.inputLabel}>Notas do Drop</Text>
         <TextInput 
           style={[styles.input, styles.textArea]} 
-          placeholder="Anotações importantes sobre o lote..." 
+          placeholder="Detalhes sobre exclusividade, materiais, etc..." 
           value={formState.observacoes} 
           onChangeText={v => onFormChange('observacoes', v)}
           multiline
           numberOfLines={3}
+          placeholderTextColor="#64748B"
+          textAlignVertical="top"
         />
       </View>
     </ScrollView>
@@ -179,23 +205,25 @@ const LoteCard = memo(({ item, onEdit, onDelete }: {
   onEdit: (lote: Lote) => void; 
   onDelete: (lote: Lote) => void; 
 }) => {
-  const getStatusColor = (status?: string) => {
+  // Mapeamento Visual de Status
+  const getStatusConfig = (status?: string) => {
     switch (status) {
-      case 'ativo': return '#10B981';
-      case 'colhido': return '#8B5CF6';
-      case 'transferido': return '#F59E0B';
-      case 'doente': return '#EF4444';
-      default: return '#6B7280';
+      case 'ativo': return { label: 'NO AR', color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)' };
+      case 'colhido': return { label: 'SOLD OUT', color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.15)' };
+      case 'transferido': return { label: 'MOVIDO', color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)' };
+      case 'doente': return { label: 'HOLD', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)' };
+      default: return { label: 'ATIVO', color: '#64748B', bg: 'rgba(100, 116, 139, 0.15)' };
     }
   };
 
-  const getFaseColor = (fase?: string) => {
+  // Mapeamento Visual de Fases (Ciclo de Venda)
+  const getFaseConfig = (fase?: string) => {
     switch (fase) {
-      case 'alevinagem': return '#0EA5E9';
-      case 'recria': return '#F59E0B';
-      case 'engorda': return '#10B981';
-      case 'terminacao': return '#8B5CF6';
-      default: return '#6B7280';
+      case 'alevinagem': return { label: 'PRÉ-VENDA', color: '#0EA5E9' };
+      case 'recria': return { label: 'PROMO', color: '#F59E0B' };
+      case 'engorda': return { label: 'HYPE', color: '#10B981' };
+      case 'terminacao': return { label: 'CLEARANCE', color: '#8B5CF6' };
+      default: return { label: 'GERAL', color: '#64748B' };
     }
   };
 
@@ -207,69 +235,89 @@ const LoteCard = memo(({ item, onEdit, onDelete }: {
   };
 
   const diasCultivo = calculateDiasCultivo(item.dataInicio);
+  const statusConfig = getStatusConfig(item.status);
+  const faseConfig = getFaseConfig(item.faseCultivo);
+
+  // Valor total estimado (Logica original: biomassa = peso * qtd. Aqui: Valor * Qtd)
+  const valorTotalEstimado = (item.pesoInicialMedio * item.quantidade).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
   return (
     <View style={styles.loteCard}>
       <View style={styles.cardHeader}>
+        <View style={styles.cardIconBox}>
+            <Ionicons name="cube" size={24} color="#0EA5E9" />
+        </View>
         <View style={styles.cardTitleContainer}>
           <Text style={styles.loteTitle}>{item.nomeLote}</Text>
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-            <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
-              {item.status || 'ativo'}
-            </Text>
-          </View>
+          <Text style={styles.especieText}>{item.especie}</Text>
         </View>
-        <Text style={styles.especieText}>{item.especie}</Text>
+        <View style={[styles.statusBadge, { backgroundColor: statusConfig.bg }]}>
+          <Text style={[styles.statusText, { color: statusConfig.color }]}>
+            {statusConfig.label}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.cardContent}>
-        <View style={styles.metricsContainer}>
+        <View style={styles.metricsGrid}>
           <View style={styles.metricItem}>
-            <Ionicons name="fish" size={16} color="#64748B" />
-            <Text style={styles.metricText}>{item.quantidade?.toLocaleString('pt-BR')} peixes</Text>
+            <Text style={styles.metricLabel}>Estoque</Text>
+            <View style={styles.metricValueRow}>
+                <Ionicons name="layers-outline" size={14} color="#E2E8F0" />
+                <Text style={styles.metricValue}>{item.quantidade}</Text>
+            </View>
           </View>
+          
           <View style={styles.metricItem}>
-            <Ionicons name="scale" size={16} color="#64748B" />
-            <Text style={styles.metricText}>{item.pesoInicialMedio}g inicial</Text>
+            <Text style={styles.metricLabel}>Valor Unit.</Text>
+            <View style={styles.metricValueRow}>
+                <Text style={[styles.metricValue, { color: '#10B981' }]}>
+                    R$ {item.pesoInicialMedio}
+                </Text>
+            </View>
           </View>
+          
           <View style={styles.metricItem}>
-            <Ionicons name="calendar" size={16} color="#64748B" />
-            <Text style={styles.metricText}>{diasCultivo} dias</Text>
+            <Text style={styles.metricLabel}>Tempo no Ar</Text>
+            <View style={styles.metricValueRow}>
+                <Ionicons name="time-outline" size={14} color="#E2E8F0" />
+                <Text style={styles.metricValue}>{diasCultivo} dias</Text>
+            </View>
           </View>
         </View>
 
         <View style={styles.detailsContainer}>
-          <Text style={styles.detailText}>
-            <Text style={styles.detailLabel}>Tanque: </Text>
-            {item.tanqueNome}
-          </Text>
+          <View style={styles.detailRow}>
+            <Ionicons name="location-outline" size={14} color="#64748B" />
+            <Text style={styles.detailText}>
+              Setor: <Text style={styles.detailHighlight}>{item.tanqueNome}</Text>
+            </Text>
+          </View>
+          
           {item.faseCultivo && (
-            <View style={[styles.faseBadge, { backgroundColor: getFaseColor(item.faseCultivo) + '20' }]}>
-              <Text style={[styles.faseText, { color: getFaseColor(item.faseCultivo) }]}>
-                {item.faseCultivo}
+            <View style={[styles.faseBadge, { borderColor: faseConfig.color }]}>
+              <Text style={[styles.faseText, { color: faseConfig.color }]}>
+                {faseConfig.label}
               </Text>
             </View>
           )}
         </View>
 
-        {item.dataEstimadaColheita && (
-          <View style={styles.colheitaContainer}>
-            <Ionicons name="time" size={14} color="#F59E0B" />
-            <Text style={styles.colheitaText}>
-              Colheita: {new Date(item.dataEstimadaColheita).toLocaleDateString('pt-BR')}
-            </Text>
-          </View>
-        )}
+        <View style={styles.footerInfo}>
+            <Text style={styles.totalValueLabel}>Valor Total do Drop:</Text>
+            <Text style={styles.totalValueText}>{valorTotalEstimado}</Text>
+        </View>
       </View>
 
       <View style={styles.cardActions}>
         <Pressable style={[styles.actionButton, styles.editButton]} onPress={() => onEdit(item)}>
-          <Ionicons name="create-outline" size={16} color="#fff" />
-          <Text style={styles.actionButtonText}>Editar</Text>
+          <Ionicons name="create-outline" size={16} color="#F59E0B" />
+          <Text style={styles.editButtonText}>Editar</Text>
         </Pressable>
+        <View style={styles.actionDivider} />
         <Pressable style={[styles.actionButton, styles.deleteButton]} onPress={() => onDelete(item)}>
-          <Ionicons name="trash-outline" size={16} color="#fff" />
-          <Text style={styles.actionButtonText}>Excluir</Text>
+          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+          <Text style={styles.deleteButtonText}>Excluir</Text>
         </Pressable>
       </View>
     </View>
@@ -341,7 +389,7 @@ export default function LotesScreen() {
   const openAddModal = () => {
     const today = new Date().toISOString().split('T')[0];
     const estimatedDate = new Date();
-    estimatedDate.setMonth(estimatedDate.getMonth() + 6);
+    estimatedDate.setMonth(estimatedDate.getMonth() + 3); // Temporada de 3 meses
     const defaultEstimatedDate = estimatedDate.toISOString().split('T')[0];
 
     setCurrentLote(null);
@@ -424,11 +472,11 @@ export default function LotesScreen() {
     const comprimentoInicialNum = comprimentoInicialMedio ? parseFloat(comprimentoInicialMedio.replace(',', '.')) : undefined;
 
     if (isNaN(quantidadeNum) || quantidadeNum <= 0) {
-      return Alert.alert("Erro", "Quantidade deve ser um número positivo.");
+      return Alert.alert("Erro", "A quantidade de pares deve ser positiva.");
     }
 
     if (isNaN(pesoInicialNum) || pesoInicialNum <= 0) {
-      return Alert.alert("Erro", "Peso inicial deve ser um número positivo.");
+      return Alert.alert("Erro", "O valor unitário deve ser válido.");
     }
 
     const loteData: any = { 
@@ -436,7 +484,7 @@ export default function LotesScreen() {
       especie: selectedPeixe.nomePopular, 
       quantidade: quantidadeNum,
       quantidadeInicial: quantidadeInicial ? parseInt(quantidadeInicial) : quantidadeNum,
-      fornecedor: fornecedor || 'Não informado',
+      fornecedor: fornecedor || 'Próprio',
       pesoInicialMedio: pesoInicialNum,
       comprimentoInicialMedio: comprimentoInicialNum,
       tanqueId: selectedTanque.id, 
@@ -445,7 +493,7 @@ export default function LotesScreen() {
       dataEstimadaColheita: dataEstimadaColheita || null,
       observacoes: observacoes || '',
       status: 'ativo',
-      faseCultivo: 'alevinagem',
+      faseCultivo: 'alevinagem', // Default inicial
       createdAt: currentLote ? currentLote.createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -453,33 +501,33 @@ export default function LotesScreen() {
     try {
       if (currentLote) {
         await update(ref(database, `users/${user.uid}/lots/${currentLote.id}`), loteData);
-        Alert.alert("Sucesso", "Lote atualizado com sucesso!");
+        Alert.alert("Sucesso", "Drop atualizado!");
         setIsEditModalVisible(false);
       } else {
         await set(push(ref(database, `users/${user.uid}/lots`)), loteData);
-        Alert.alert("Sucesso", "Lote criado com sucesso!");
+        Alert.alert("Sucesso", "Novo drop criado!");
         setIsAddModalVisible(false);
       }
     } catch (error) { 
       console.error(error);
-      Alert.alert("Erro", "Ocorreu um erro ao salvar o lote."); 
+      Alert.alert("Erro", "Ocorreu um erro ao salvar."); 
     }
   };
 
   const handleDeleteLote = async () => {
     if (passwordInput !== ADMIN_PASSWORD) {
-      return Alert.alert("Falha na Autenticação", "A senha de administrador está incorreta.");
+      return Alert.alert("Acesso Negado", "A senha de administrador está incorreta.");
     }
     
     if (!user || !currentLote) return;
     
     try {
       await remove(ref(database, `users/${user.uid}/lots/${currentLote.id}`));
-      Alert.alert("Sucesso", "Lote excluído permanentemente.");
+      Alert.alert("Sucesso", "Drop removido do sistema.");
       setIsDeleteModalVisible(false);
       setPasswordInput('');
     } catch (error) { 
-      Alert.alert("Erro", "Não foi possível excluir o lote."); 
+      Alert.alert("Erro", "Não foi possível excluir."); 
     }
   };
 
@@ -495,7 +543,7 @@ export default function LotesScreen() {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#0EA5E9" />
-        <Text style={styles.loadingText}>Carregando lotes...</Text>
+        <Text style={styles.loadingText}>Carregando coleções...</Text>
       </View>
     );
   }
@@ -505,23 +553,25 @@ export default function LotesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>Gestão de Lotes</Text>
-          <Text style={styles.subtitle}>{lotes.length} lotes em produção</Text>
+          <Text style={styles.title}>Drops & Coleções</Text>
+          <Text style={styles.subtitle}>Gerencie seus lançamentos</Text>
         </View>
         <Pressable style={styles.addButton} onPress={openAddModal}>
           <Ionicons name="add" size={24} color="#fff" />
-          <Text style={styles.addButtonText}>Novo Lote</Text>
+          <Text style={styles.addButtonText}>Novo Drop</Text>
         </Pressable>
       </View>
 
       {/* Lista de Lotes */}
       {lotes.length === 0 ? (
         <View style={styles.emptyState}>
-          <Ionicons name="fish" size={64} color="#CBD5E1" />
-          <Text style={styles.emptyTitle}>Nenhum lote cadastrado</Text>
-          <Text style={styles.emptyText}>Comece criando seu primeiro lote de produção</Text>
+          <View style={styles.emptyIconBg}>
+            <Ionicons name="cube-outline" size={48} color="rgba(255,255,255,0.3)" />
+          </View>
+          <Text style={styles.emptyTitle}>Nenhum drop ativo</Text>
+          <Text style={styles.emptyText}>Cadastre sua primeira coleção de sneakers.</Text>
           <Pressable style={styles.emptyButton} onPress={openAddModal}>
-            <Text style={styles.emptyButtonText}>Criar Primeiro Lote</Text>
+            <Text style={styles.emptyButtonText}>Criar Primeiro Drop</Text>
           </Pressable>
         </View>
       ) : (
@@ -535,99 +585,104 @@ export default function LotesScreen() {
       )}
 
       {/* MODAL ADICIONAR/EDITAR LOTE */}
-      <Modal visible={isAddModalVisible || isEditModalVisible} animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {currentLote ? 'Editar Lote' : 'Novo Lote'}
-            </Text>
-            <Pressable onPress={() => { setIsAddModalVisible(false); setIsEditModalVisible(false); }}>
-              <Ionicons name="close" size={24} color="#64748B" />
-            </Pressable>
-          </View>
-          
-          <LoteForm
-            formState={formState}
-            onFormChange={handleFormChange}
-            onSelectEspecie={() => setEspecieModalVisible(true)}
-            onSelectTanque={() => setTanqueModalVisible(true)}
-            selectedPeixe={selectedPeixe}
-            selectedTanque={selectedTanque}
-            isEditing={!!currentLote}
-          />
-
-          <View style={styles.modalFooter}>
-            <Pressable 
-              style={[styles.saveButton, (!formState.nomeLote || !formState.quantidade || !selectedTanque || !selectedPeixe) && styles.buttonDisabled]} 
-              onPress={handleAddOrUpdateLote}
-              disabled={!formState.nomeLote || !formState.quantidade || !selectedTanque || !selectedPeixe}
-            >
-              <Text style={styles.saveButtonText}>
-                {currentLote ? 'Atualizar Lote' : 'Criar Lote'}
+      <Modal visible={isAddModalVisible || isEditModalVisible} animationType="slide" onRequestClose={() => { setIsAddModalVisible(false); setIsEditModalVisible(false); }}>
+        <View style={styles.modalBackground}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {currentLote ? 'Editar Drop' : 'Novo Drop'}
               </Text>
-            </Pressable>
-            <Pressable 
-              style={styles.cancelButton}
-              onPress={() => { setIsAddModalVisible(false); setIsEditModalVisible(false); }}
-            >
-              <Text style={styles.cancelButtonText}>Cancelar</Text>
-            </Pressable>
-          </View>
-        </KeyboardAvoidingView>
+              <Pressable onPress={() => { setIsAddModalVisible(false); setIsEditModalVisible(false); }} style={styles.closeButton}>
+                <Ionicons name="close" size={24} color="#fff" />
+              </Pressable>
+            </View>
+            
+            <LoteForm
+              formState={formState}
+              onFormChange={handleFormChange}
+              onSelectEspecie={() => setEspecieModalVisible(true)}
+              onSelectTanque={() => setTanqueModalVisible(true)}
+              selectedPeixe={selectedPeixe}
+              selectedTanque={selectedTanque}
+              isEditing={!!currentLote}
+            />
+
+            <View style={styles.modalFooter}>
+              <Pressable 
+                style={styles.cancelButton}
+                onPress={() => { setIsAddModalVisible(false); setIsEditModalVisible(false); }}
+              >
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </Pressable>
+              <Pressable 
+                style={[styles.saveButton, (!formState.nomeLote || !formState.quantidade || !selectedTanque || !selectedPeixe) && styles.buttonDisabled]} 
+                onPress={handleAddOrUpdateLote}
+                disabled={!formState.nomeLote || !formState.quantidade || !selectedTanque || !selectedPeixe}
+              >
+                <Text style={styles.saveButtonText}>
+                  {currentLote ? 'Salvar Alterações' : 'Criar Drop'}
+                </Text>
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* MODAL EXCLUIR LOTE */}
-      <Modal visible={isDeleteModalVisible} transparent animationType="fade">
-        <View style={styles.centeredModal}>
+      <Modal visible={isDeleteModalVisible} transparent animationType="fade" onRequestClose={() => setIsDeleteModalVisible(false)}>
+        <View style={styles.centeredModalOverlay}>
           <View style={styles.deleteModalContent}>
             <View style={styles.deleteHeader}>
-              <Ionicons name="warning" size={32} color="#EF4444" />
-              <Text style={styles.deleteTitle}>Excluir Lote</Text>
+              <View style={styles.deleteIconBg}>
+                <Ionicons name="alert-circle" size={32} color="#EF4444" />
+              </View>
+              <Text style={styles.deleteTitle}>Remover Drop</Text>
             </View>
             
             <Text style={styles.deleteText}>
-              Tem certeza que deseja excluir o lote "{currentLote?.nomeLote}"? 
+              Deseja remover o drop <Text style={{fontWeight: 'bold', color: '#fff'}}>"{currentLote?.nomeLote}"</Text>?
               Esta ação não pode ser desfeita.
             </Text>
 
             <View style={styles.passwordContainer}>
-              <Text style={styles.passwordLabel}>Senha de Administrador</Text>
+              <Ionicons name="lock-closed-outline" size={20} color="#64748B" style={{marginRight: 10}} />
               <TextInput 
                 style={styles.passwordInput}
-                placeholder="Digite a senha"
+                placeholder="Senha Administrativa"
                 secureTextEntry
                 value={passwordInput}
                 onChangeText={setPasswordInput}
+                placeholderTextColor="#64748B"
               />
             </View>
 
             <View style={styles.deleteActions}>
-              <Pressable 
-                style={[styles.confirmDeleteButton, !passwordInput && styles.buttonDisabled]}
-                onPress={handleDeleteLote}
-                disabled={!passwordInput}
-              >
-                <Text style={styles.confirmDeleteText}>Confirmar Exclusão</Text>
-              </Pressable>
               <Pressable 
                 style={styles.cancelDeleteButton}
                 onPress={() => setIsDeleteModalVisible(false)}
               >
                 <Text style={styles.cancelDeleteText}>Cancelar</Text>
               </Pressable>
+              <Pressable 
+                style={[styles.confirmDeleteButton, !passwordInput && styles.buttonDisabled]}
+                onPress={handleDeleteLote}
+                disabled={!passwordInput}
+              >
+                <Text style={styles.confirmDeleteText}>Confirmar</Text>
+              </Pressable>
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* MODAL SELECIONAR TANQUE */}
-      <Modal visible={tanqueModalVisible} animationType="slide" transparent>
-        <View style={styles.centeredModal}>
+      {/* MODAL SELECIONAR TANQUE (Setor) */}
+      <Modal visible={tanqueModalVisible} animationType="slide" transparent onRequestClose={() => setTanqueModalVisible(false)}>
+        <View style={styles.centeredModalOverlay}>
           <View style={styles.selectionModalContent}>
             <View style={styles.selectionHeader}>
-              <Text style={styles.selectionTitle}>Selecionar Tanque</Text>
-              <Pressable onPress={() => setTanqueModalVisible(false)}>
-                <Ionicons name="close" size={24} color="#64748B" />
+              <Text style={styles.selectionTitle}>Selecionar Setor</Text>
+              <Pressable onPress={() => setTanqueModalVisible(false)} style={styles.closeSelectionButton}>
+                <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </View>
             
@@ -647,26 +702,26 @@ export default function LotesScreen() {
                     <Text style={styles.selectionItemSubtext}>{item.location}</Text>
                   </View>
                   {selectedTanque?.id === item.id && (
-                    <Ionicons name="checkmark" size={20} color="#0EA5E9" />
+                    <Ionicons name="checkmark-circle" size={20} color="#0EA5E9" />
                   )}
                 </Pressable>
               )} 
               ListEmptyComponent={
-                <Text style={styles.emptySelectionText}>Nenhum tanque cadastrado.</Text>
+                <Text style={styles.emptySelectionText}>Nenhum setor cadastrado.</Text>
               }
             />
           </View>
         </View>
       </Modal>
 
-      {/* MODAL SELECIONAR ESPÉCIE */}
-      <Modal visible={especieModalVisible} animationType="slide" transparent>
-        <View style={styles.centeredModal}>
+      {/* MODAL SELECIONAR ESPÉCIE (Modelo) */}
+      <Modal visible={especieModalVisible} animationType="slide" transparent onRequestClose={() => setEspecieModalVisible(false)}>
+        <View style={styles.centeredModalOverlay}>
           <View style={styles.selectionModalContent}>
             <View style={styles.selectionHeader}>
-              <Text style={styles.selectionTitle}>Selecionar Espécie</Text>
-              <Pressable onPress={() => setEspecieModalVisible(false)}>
-                <Ionicons name="close" size={24} color="#64748B" />
+              <Text style={styles.selectionTitle}>Selecionar Modelo</Text>
+              <Pressable onPress={() => setEspecieModalVisible(false)} style={styles.closeSelectionButton}>
+                <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </View>
             
@@ -686,12 +741,12 @@ export default function LotesScreen() {
                     <Text style={styles.selectionItemSubtext}>{item.nomeCientifico}</Text>
                   </View>
                   {selectedPeixe?.id === item.id && (
-                    <Ionicons name="checkmark" size={20} color="#0EA5E9" />
+                    <Ionicons name="checkmark-circle" size={20} color="#0EA5E9" />
                   )}
                 </Pressable>
               )} 
               ListEmptyComponent={
-                <Text style={styles.emptySelectionText}>Nenhuma espécie cadastrada.</Text>
+                <Text style={styles.emptySelectionText}>Nenhum modelo cadastrado.</Text>
               }
             />
           </View>
@@ -704,20 +759,18 @@ export default function LotesScreen() {
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    backgroundColor: "#f8fafc", 
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    backgroundColor: "#0A0F1E", // Dark background
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#0A0F1E",
   },
   loadingText: {
     marginTop: 12,
     fontSize: 16,
-    color: '#64748B',
+    color: '#94A3B8',
   },
   
   // Header
@@ -725,32 +778,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
-    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 40) + 10,
+    paddingBottom: 20,
+    backgroundColor: '#0A0F1E',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#fff',
+    letterSpacing: 0.5,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#64748B',
-    marginTop: 4,
+    marginTop: 2,
+    fontWeight: '500',
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#0EA5E9',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 12,
-    gap: 8,
+    gap: 6,
   },
   addButtonText: {
     color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
+    fontWeight: '700',
+    fontSize: 14,
   },
 
   // Empty State
@@ -759,63 +818,87 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 40,
+    marginTop: 60,
+  },
+  emptyIconBg: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0F172A',
-    marginTop: 16,
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#fff',
     marginBottom: 8,
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#64748B',
     textAlign: 'center',
     marginBottom: 24,
+    lineHeight: 20,
   },
   emptyButton: {
-    backgroundColor: '#0EA5E9',
-    paddingHorizontal: 24,
+    backgroundColor: 'rgba(14, 165, 233, 0.15)',
+    paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(14, 165, 233, 0.3)',
   },
   emptyButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
+    color: '#0EA5E9',
+    fontWeight: '700',
+    fontSize: 14,
   },
 
   // List
   listContent: {
-    paddingBottom: 20,
+    padding: 20,
+    paddingBottom: 40,
   },
 
   // Lote Card
   loteCard: {
-    backgroundColor: '#fff',
+    backgroundColor: '#1E293B',
     borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+    overflow: 'hidden',
   },
   cardHeader: {
-    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
+  },
+  cardIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(14, 165, 233, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
   },
   cardTitleContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
+    flex: 1,
   },
   loteTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#0F172A',
-    flex: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  especieText: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginTop: 2,
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -823,269 +906,337 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  especieText: {
-    fontSize: 14,
-    color: '#64748B',
-    fontWeight: '500',
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
   },
   cardContent: {
-    marginBottom: 16,
+    padding: 16,
   },
-  metricsContainer: {
+  metricsGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 16,
   },
   metricItem: {
+    flex: 1,
+  },
+  metricLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    marginBottom: 4,
+    textTransform: 'uppercase',
+    fontWeight: '600',
+  },
+  metricValueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  metricText: {
-    fontSize: 12,
-    color: '#64748B',
+  metricValue: {
+    fontSize: 14,
+    color: '#E2E8F0',
+    fontWeight: '700',
   },
   detailsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  detailText: {
-    fontSize: 14,
-    color: '#374151',
-  },
-  detailLabel: {
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  faseBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    marginBottom: 16,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    padding: 10,
     borderRadius: 8,
   },
-  faseText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  colheitaContainer: {
+  detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  colheitaText: {
+  detailText: {
+    fontSize: 13,
+    color: '#94A3B8',
+  },
+  detailHighlight: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  faseBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  faseText: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  footerInfo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+    paddingTop: 12,
+  },
+  totalValueLabel: {
     fontSize: 12,
-    color: '#F59E0B',
-    fontWeight: '500',
+    color: '#94A3B8',
+  },
+  totalValueText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#10B981',
   },
   cardActions: {
     flexDirection: 'row',
-    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
   },
   actionButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 12,
     gap: 6,
   },
-  editButton: {
-    backgroundColor: '#0EA5E9',
+  actionDivider: {
+    width: 1,
+    backgroundColor: 'rgba(255,255,255,0.05)',
   },
-  deleteButton: {
-    backgroundColor: '#EF4444',
-  },
-  actionButtonText: {
-    color: '#fff',
+  editButton: {},
+  deleteButton: {},
+  editButtonText: {
+    color: '#F59E0B',
     fontWeight: '600',
-    fontSize: 14,
+    fontSize: 13,
+  },
+  deleteButtonText: {
+    color: '#EF4444',
+    fontWeight: '600',
+    fontSize: 13,
   },
 
-  // Form Styles
-  formContainer: {
+  // Form & Modal
+  modalBackground: {
     flex: 1,
-    padding: 20,
+    backgroundColor: '#0F172A',
   },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-    backgroundColor: '#F9FAFB',
-  },
-  textArea: {
-    height: 80,
-    textAlignVertical: 'top',
-  },
-  inputRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  selectButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 12,
-    padding: 14,
-    backgroundColor: '#F9FAFB',
-  },
-  selectButtonText: {
-    fontSize: 16,
-    color: '#0F172A',
-  },
-  placeholderText: {
-    color: '#9CA3AF',
-  },
-
-  // Modal Styles
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: 'rgba(255,255,255,0.1)',
+    paddingTop: (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 40) + 10,
   },
   modalTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    fontWeight: '800',
+    color: '#fff',
+  },
+  closeButton: {
+    padding: 4,
+  },
+  formContainer: {
+    flex: 1,
+    padding: 20,
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  inputLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#94A3B8',
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  inputWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E293B',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  inputIcon: {
+    paddingLeft: 12,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    color: '#fff',
+    backgroundColor: '#1E293B',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  textArea: {
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 20,
+  },
+  selectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#1E293B',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  selectButtonText: {
+    fontSize: 15,
+    color: '#fff',
+  },
+  placeholderText: {
+    color: '#64748B',
   },
   modalFooter: {
+    flexDirection: 'row',
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: 'rgba(255,255,255,0.1)',
     gap: 12,
+    paddingBottom: 40,
   },
-  saveButton: {
-    backgroundColor: '#0EA5E9',
+  cancelButton: {
+    flex: 1,
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
+    backgroundColor: '#334155',
+  },
+  cancelButtonText: {
+    color: '#CBD5E1',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  saveButton: {
+    flex: 2,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: '#0EA5E9',
   },
   saveButtonText: {
     color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  cancelButton: {
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-  },
-  cancelButtonText: {
-    color: '#374151',
-    fontWeight: '600',
-    fontSize: 16,
+    fontWeight: '700',
+    fontSize: 15,
   },
   buttonDisabled: {
-    backgroundColor: '#9CA3AF',
-    opacity: 0.6,
+    backgroundColor: '#1E293B',
+    opacity: 0.5,
   },
 
   // Delete Modal
-  centeredModal: {
+  centeredModalOverlay: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.8)',
     padding: 20,
   },
   deleteModalContent: {
-    backgroundColor: 'white',
-    borderRadius: 16,
+    backgroundColor: '#1E293B',
+    borderRadius: 20,
     padding: 24,
     width: '100%',
     maxWidth: 400,
+    alignItems: 'center',
   },
   deleteHeader: {
-    alignItems: 'center',
     marginBottom: 16,
+    alignItems: 'center',
+  },
+  deleteIconBg: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
   },
   deleteTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#0F172A',
-    marginTop: 8,
+    color: '#fff',
   },
   deleteText: {
-    fontSize: 16,
-    color: '#64748B',
+    fontSize: 14,
+    color: '#94A3B8',
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
     lineHeight: 22,
   },
   passwordContainer: {
-    marginBottom: 20,
-  },
-  passwordLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0F172A',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#334155',
+    paddingHorizontal: 12,
+    marginBottom: 24,
+    width: '100%',
   },
   passwordInput: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: '#F9FAFB',
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: '#fff',
   },
   deleteActions: {
+    flexDirection: 'row',
     gap: 12,
+    width: '100%',
   },
   confirmDeleteButton: {
+    flex: 1,
     backgroundColor: '#EF4444',
-    padding: 16,
+    padding: 14,
     borderRadius: 12,
     alignItems: 'center',
   },
   confirmDeleteText: {
     color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
+    fontWeight: '700',
+    fontSize: 15,
   },
   cancelDeleteButton: {
-    padding: 16,
+    flex: 1,
+    backgroundColor: '#334155',
+    padding: 14,
     borderRadius: 12,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
   },
   cancelDeleteText: {
-    color: '#374151',
+    color: '#CBD5E1',
     fontWeight: '600',
-    fontSize: 16,
+    fontSize: 15,
   },
 
-  // Selection Modals
+  // Selection Modal
   selectionModalContent: {
-    backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 0,
+    backgroundColor: '#1E293B',
+    borderRadius: 20,
     width: '100%',
     maxWidth: 400,
-    maxHeight: '80%',
+    maxHeight: '70%',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   selectionHeader: {
     flexDirection: 'row',
@@ -1093,12 +1244,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   selectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  closeSelectionButton: {
+    padding: 4,
   },
   selectionItem: {
     flexDirection: 'row',
@@ -1106,28 +1260,28 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
   selectedItem: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: 'rgba(14, 165, 233, 0.1)',
   },
   selectionItemContent: {
     flex: 1,
   },
   selectionItemText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#fff',
     marginBottom: 2,
   },
   selectionItemSubtext: {
-    fontSize: 14,
-    color: '#64748B',
+    fontSize: 13,
+    color: '#94A3B8',
   },
   emptySelectionText: {
     textAlign: 'center',
-    color: '#94A3B8',
-    fontSize: 16,
+    color: '#64748B',
+    fontSize: 14,
     padding: 40,
   },
 });

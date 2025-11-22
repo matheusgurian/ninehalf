@@ -58,69 +58,69 @@ const PedidoForm = memo(({
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Cliente *</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="person-outline" size={20} color="#64748B" style={styles.inputIcon} />
+          <Ionicons name="person-outline" size={20} color="#0EA5E9" style={styles.inputIcon} />
           <TextInput 
             style={styles.inputField} 
-            placeholder="Nome do cliente" 
+            placeholder="Nome do comprador" 
             value={formState.cliente} 
             onChangeText={v => onFormChange('cliente', v)} 
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Telefone</Text>
+        <Text style={styles.inputLabel}>Contato / WhatsApp</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="call-outline" size={20} color="#64748B" style={styles.inputIcon} />
+          <Ionicons name="logo-whatsapp" size={20} color="#10B981" style={styles.inputIcon} />
           <TextInput 
             style={styles.inputField} 
             placeholder="(00) 00000-0000" 
             value={formState.telefoneCliente} 
             onChangeText={v => onFormChange('telefoneCliente', v)} 
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
             keyboardType="phone-pad"
           />
         </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Produto *</Text>
+        <Text style={styles.inputLabel}>Sneaker / Modelo *</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="fish-outline" size={20} color="#64748B" style={styles.inputIcon} />
+          <Ionicons name="footsteps-outline" size={20} color="#8B5CF6" style={styles.inputIcon} />
           <TextInput 
             style={styles.inputField} 
-            placeholder="Ex: Tilápia Inteira 500g" 
+            placeholder="Ex: Dunk Low Panda" 
             value={formState.produto} 
             onChangeText={v => onFormChange('produto', v)} 
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.inputRow}>
         <View style={[styles.inputGroup, { flex: 1 }]}>
-          <Text style={styles.inputLabel}>Quantidade (kg) *</Text>
+          <Text style={styles.inputLabel}>Pares (Qtd) *</Text>
           <View style={styles.inputWithIcon}>
-            <Ionicons name="cube-outline" size={20} color="#64748B" style={styles.inputIcon} />
+            <Ionicons name="layers-outline" size={20} color="#0EA5E9" style={styles.inputIcon} />
             <TextInput 
               style={styles.inputField} 
-              placeholder="0.0" 
+              placeholder="1" 
               value={formState.quantidade} 
               onChangeText={v => {
                 onFormChange('quantidade', v);
                 onCalculateTotal();
               }} 
               keyboardType="numeric" 
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#64748B"
             />
           </View>
         </View>
         
         <View style={[styles.inputGroup, { flex: 1 }]}>
-          <Text style={styles.inputLabel}>Preço/kg (R$) *</Text>
+          <Text style={styles.inputLabel}>Valor Unit. (R$) *</Text>
           <View style={styles.inputWithIcon}>
-            <Ionicons name="cash-outline" size={20} color="#64748B" style={styles.inputIcon} />
+            <Ionicons name="cash-outline" size={20} color="#10B981" style={styles.inputIcon} />
             <TextInput 
               style={styles.inputField} 
               placeholder="0.00" 
@@ -130,57 +130,57 @@ const PedidoForm = memo(({
                 onCalculateTotal();
               }} 
               keyboardType="numeric" 
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#64748B"
             />
           </View>
         </View>
       </View>
 
       <View style={styles.totalContainer}>
-        <Text style={styles.totalLabel}>Valor Total</Text>
+        <Text style={styles.totalLabel}>Valor do Pedido</Text>
         <Text style={styles.totalValue}>R$ {formState.valorTotal}</Text>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Data de Entrega *</Text>
+        <Text style={styles.inputLabel}>Previsão de Entrega *</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="calendar-outline" size={20} color="#64748B" style={styles.inputIcon} />
+          <Ionicons name="calendar-outline" size={20} color="#F59E0B" style={styles.inputIcon} />
           <TextInput 
             style={styles.inputField} 
             placeholder="DD/MM/AAAA" 
             value={formState.dataEntrega} 
             onChangeText={v => onFormChange('dataEntrega', v)} 
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Endereço de Entrega</Text>
+        <Text style={styles.inputLabel}>Endereço de Envio</Text>
         <View style={styles.inputWithIcon}>
-          <Ionicons name="location-outline" size={20} color="#64748B" style={styles.inputIcon} />
+          <Ionicons name="map-outline" size={20} color="#0EA5E9" style={styles.inputIcon} />
           <TextInput 
             style={styles.inputField} 
             placeholder="Endereço completo" 
             value={formState.enderecoEntrega} 
             onChangeText={v => onFormChange('enderecoEntrega', v)} 
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
           />
         </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Observações</Text>
+        <Text style={styles.inputLabel}>Notas do Pedido</Text>
         <View style={styles.inputWithIcon}>
           <Ionicons name="document-text-outline" size={20} color="#64748B" style={styles.inputIcon} />
           <TextInput 
             style={[styles.inputField, styles.textArea]} 
-            placeholder="Informações adicionais..." 
+            placeholder="Detalhes de envio, tamanho, etc..." 
             value={formState.observacoes} 
             onChangeText={v => onFormChange('observacoes', v)}
             multiline
             numberOfLines={4}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#64748B"
             textAlignVertical="top"
           />
         </View>
@@ -308,12 +308,12 @@ export default function PedidosScreen() {
         await update(ref(database, `users/${user.uid}/orders/${currentPedido.id}`), {
           ...pedidoData, createdAt: currentPedido.createdAt || new Date().toISOString()
         });
-        Alert.alert("Sucesso", "Pedido atualizado!");
+        Alert.alert("Sucesso", "Venda atualizada!");
       } else {
         await set(push(ref(database, `users/${user.uid}/orders`)), {
           ...pedidoData, createdAt: new Date().toISOString()
         });
-        Alert.alert("Sucesso", "Pedido criado!");
+        Alert.alert("Sucesso", "Nova venda registrada!");
       }
       setIsModalVisible(false);
     } catch (e) {
@@ -356,7 +356,7 @@ export default function PedidosScreen() {
       await update(ref(database, `users/${user.uid}/orders/${currentPedido.id}`), {
         status: newStatus, updatedAt: new Date().toISOString()
       });
-      Alert.alert("Sucesso", "Status alterado!");
+      Alert.alert("Sucesso", "Status atualizado!");
       setIsStatusModalVisible(false);
       setStatusPasswordInput('');
     } catch (e) {
@@ -364,22 +364,24 @@ export default function PedidosScreen() {
     }
   };
 
+  // Configuração Visual de Status (Venda de Tênis)
   const getStatusStyle = (status: StatusType) => {
     switch(status) {
-      case 'pendente': return { color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)', icon: 'time-outline' };
-      case 'processando': return { color: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.15)', icon: 'sync-outline' };
-      case 'concluido': return { color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)', icon: 'checkmark-circle-outline' };
-      case 'cancelado': return { color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)', icon: 'close-circle-outline' };
-      default: return { color: '#64748B', bg: 'rgba(100, 116, 139, 0.15)', icon: 'help-circle-outline'};
+      case 'pendente': return { color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.1)', icon: 'hourglass-outline', label: 'PROCESSING' };
+      case 'processando': return { color: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.1)', icon: 'cube-outline', label: 'SHIPPED' };
+      case 'concluido': return { color: '#10B981', bg: 'rgba(16, 185, 129, 0.1)', icon: 'checkmark-done-outline', label: 'DELIVERED' };
+      case 'cancelado': return { color: '#EF4444', bg: 'rgba(239, 68, 68, 0.1)', icon: 'close-circle-outline', label: 'CANCELLED' };
+      default: return { color: '#64748B', bg: 'rgba(100, 116, 139, 0.1)', icon: 'help-circle-outline', label: 'UNKNOWN' };
     }
   }
 
+  // Configuração Visual de Tier do Cliente
   const getPriorityStyle = (priority: PriorityType) => {
     switch(priority) {
-      case 'baixa': return { color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)' };
-      case 'media': return { color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)' };
-      case 'alta': return { color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)' };
-      default: return { color: '#64748B', bg: 'rgba(100, 116, 139, 0.15)'};
+      case 'baixa': return { color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.1)', label: 'NEW' };
+      case 'media': return { color: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.1)', label: 'MEMBER' };
+      case 'alta': return { color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.1)', label: 'VIP' };
+      default: return { color: '#64748B', bg: 'rgba(100, 116, 139, 0.1)', label: 'USER' };
     }
   }
 
@@ -405,7 +407,7 @@ export default function PedidosScreen() {
             <Text style={styles.cardTitle}>{item.cliente}</Text>
             {item.telefoneCliente && (
               <View style={styles.phoneContainer}>
-                <Ionicons name="call-outline" size={12} color="#64748B" />
+                <Ionicons name="call" size={12} color="#64748B" />
                 <Text style={styles.cardPhone}>{item.telefoneCliente}</Text>
               </View>
             )}
@@ -413,12 +415,12 @@ export default function PedidosScreen() {
           <View style={styles.badgesContainer}>
             <View style={[styles.priorityBadge, {backgroundColor: priorityStyle.bg}]}>
               <Text style={[styles.priorityText, {color: priorityStyle.color}]}>
-                {item.prioridade || 'média'}
+                {priorityStyle.label}
               </Text>
             </View>
             <View style={[styles.statusBadge, {backgroundColor: statusStyle.bg}]}>
               <Ionicons name={statusStyle.icon as any} size={12} color={statusStyle.color} />
-              <Text style={[styles.statusText, {color: statusStyle.color}]}>{item.status}</Text>
+              <Text style={[styles.statusText, {color: statusStyle.color}]}>{statusStyle.label}</Text>
             </View>
           </View>
         </View>
@@ -427,12 +429,12 @@ export default function PedidosScreen() {
         
         <View style={styles.cardDetails}>
           <View style={styles.detailItem}>
-            <Ionicons name="cube-outline" size={14} color="#64748B" />
-            <Text style={styles.detailValue}>{item.quantidade} kg</Text>
+            <Ionicons name="layers-outline" size={14} color="#64748B" />
+            <Text style={styles.detailValue}>{item.quantidade} pares</Text>
           </View>
           <View style={styles.detailItem}>
-            <Ionicons name="cash-outline" size={14} color="#64748B" />
-            <Text style={styles.detailValue}>R$ {item.valor.toFixed(2)}</Text>
+            <Ionicons name="cash-outline" size={14} color="#10B981" />
+            <Text style={[styles.detailValue, { color: '#10B981' }]}>R$ {item.valor.toFixed(2)}</Text>
           </View>
           <View style={styles.detailItem}>
             <Ionicons name="calendar-outline" size={14} color="#64748B" />
@@ -456,9 +458,8 @@ export default function PedidosScreen() {
                   style={[styles.statusActionButton, { backgroundColor: getStatusStyle(statusOption).bg }]}
                   onPress={() => openStatusModal(item, statusOption)}
                 >
-                  <Ionicons name={getStatusStyle(statusOption).icon as any} size={12} color={getStatusStyle(statusOption).color} />
                   <Text style={[styles.statusActionText, { color: getStatusStyle(statusOption).color }]}>
-                    {statusOption}
+                    {getStatusStyle(statusOption).label}
                   </Text>
                 </Pressable>
               ))}
@@ -481,14 +482,14 @@ export default function PedidosScreen() {
   return (
     <>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      <ImageBackground source={require('../../assets/images/logo.jpg')} style={styles.background} blurRadius={5}>
+      <ImageBackground source={require('../../assets/images/logo.jpg')} style={styles.background} blurRadius={10}>
         <View style={styles.overlay} />
         <Animated.View style={[styles.container, {opacity: fadeAnim}]}>
           <View style={styles.header}>
             <View>
-              <Text style={styles.screenTitle}>Pedidos</Text>
+              <Text style={styles.screenTitle}>Sales & Orders</Text>
               <Text style={styles.screenSubtitle}>
-                {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'}
+                {pedidos.length} {pedidos.length === 1 ? 'venda registrada' : 'vendas registradas'}
               </Text>
             </View>
             <Pressable style={styles.addButton} onPress={() => openModal(null)}>
@@ -497,53 +498,49 @@ export default function PedidosScreen() {
           </View>
 
           <View style={styles.searchContainer}>
-            <Ionicons name="search-outline" size={20} color="#64748B" />
+            <Ionicons name="search-outline" size={18} color="#64748B" />
             <TextInput 
               style={styles.searchInput} 
-              placeholder="Buscar pedidos..." 
-              placeholderTextColor="#94A3B8" 
+              placeholder="Buscar por cliente, modelo..." 
+              placeholderTextColor="#64748B" 
               value={searchQuery} 
               onChangeText={setSearchQuery}
             />
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersContainer}>
-            {(['todos', 'pendente', 'processando', 'concluido', 'cancelado'] as FilterType[]).map((type) => (
-              <Pressable 
-                key={type} 
-                style={[styles.filterChip, filterType === type && styles.filterChipActive]} 
-                onPress={() => setFilterType(type)}
-              >
-                {type !== 'todos' && (
-                  <Ionicons 
-                    name={getStatusStyle(type as StatusType).icon as any} 
-                    size={14} 
-                    color={filterType === type ? '#fff' : 'rgba(255,255,255,0.7)'} 
-                  />
-                )}
-                <Text style={[styles.filterChipText, filterType === type && styles.filterChipTextActive]}>
-                  {type}
-                </Text>
-              </Pressable>
-            ))}
+            {(['todos', 'pendente', 'processando', 'concluido', 'cancelado'] as FilterType[]).map((type) => {
+               const style = type !== 'todos' ? getStatusStyle(type as StatusType) : { label: 'ALL', icon: 'list' };
+               return (
+                <Pressable 
+                  key={type} 
+                  style={[styles.filterChip, filterType === type && styles.filterChipActive]} 
+                  onPress={() => setFilterType(type)}
+                >
+                  <Text style={[styles.filterChipText, filterType === type && styles.filterChipTextActive]}>
+                    {style.label}
+                  </Text>
+                </Pressable>
+               )
+            })}
           </ScrollView>
 
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{pedidos.filter(p => p.status === 'pendente').length}</Text>
-              <Text style={styles.statLabel}>Pendentes</Text>
+              <Text style={styles.statLabel}>Processing</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={[styles.statValue, {color: '#0EA5E9'}]}>
                 {pedidos.filter(p => p.status === 'processando').length}
               </Text>
-              <Text style={styles.statLabel}>Processando</Text>
+              <Text style={styles.statLabel}>Shipped</Text>
             </View>
             <View style={styles.statItem}>
               <Text style={[styles.statValue, {color: '#10B981'}]}>
                 {pedidos.filter(p => p.status === 'concluido').length}
               </Text>
-              <Text style={styles.statLabel}>Concluídos</Text>
+              <Text style={styles.statLabel}>Delivered</Text>
             </View>
           </View>
 
@@ -552,14 +549,15 @@ export default function PedidosScreen() {
             renderItem={renderItem}
             keyExtractor={item => item.id}
             contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={styles.emptyState}>
                 <View style={styles.emptyIconContainer}>
-                  <Ionicons name="receipt-outline" size={64} color="rgba(255,255,255,0.3)" />
+                  <Ionicons name="cart-outline" size={56} color="rgba(255,255,255,0.2)" />
                 </View>
-                <Text style={styles.emptyText}>Nenhum pedido encontrado</Text>
+                <Text style={styles.emptyText}>Nenhuma venda encontrada</Text>
                 <Text style={styles.emptySubtext}>
-                  {searchQuery || filterType !== 'todos' ? 'Ajuste os filtros' : 'Crie seu primeiro pedido'}
+                  {searchQuery || filterType !== 'todos' ? 'Ajuste os filtros de busca' : 'Registre sua primeira venda'}
                 </Text>
               </View>
             }
@@ -569,21 +567,21 @@ export default function PedidosScreen() {
         {/* MODAL ADICIONAR/EDITAR */}
         <Modal visible={isModalVisible} onRequestClose={() => setIsModalVisible(false)} animationType="slide">
           <View style={styles.modalBackground}>
-            <StatusBar barStyle="dark-content" />
+            <StatusBar barStyle="light-content" />
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{flex: 1}}>
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>
-                  {currentPedido ? 'Editar Pedido' : 'Novo Pedido'}
+                  {currentPedido ? 'Editar Venda' : 'Nova Venda'}
                 </Text>
-                <Pressable onPress={() => setIsModalVisible(false)}>
-                  <Ionicons name="close" size={24} color="#64748B" />
+                <Pressable onPress={() => setIsModalVisible(false)} style={styles.closeButton}>
+                  <Ionicons name="close" size={24} color="#fff" />
                 </Pressable>
               </View>
               
               <PedidoForm formState={formState} onFormChange={handleFormChange} onCalculateTotal={calculateTotal} />
 
               <View style={styles.modalSection}>
-                <Text style={styles.sectionLabel}>Status</Text>
+                <Text style={styles.sectionLabel}>Status do Pedido</Text>
                 <View style={styles.optionsRow}>
                   {(['pendente', 'processando', 'concluido', 'cancelado'] as StatusType[]).map((s) => {
                     const style = getStatusStyle(s);
@@ -594,7 +592,7 @@ export default function PedidosScreen() {
                         onPress={() => setStatus(s)}
                       >
                         <Ionicons name={style.icon as any} size={16} color={status === s ? style.color : '#64748B'} />
-                        <Text style={[styles.optionText, status === s && {color: style.color}]}>{s}</Text>
+                        <Text style={[styles.optionText, status === s && {color: style.color}]}>{style.label}</Text>
                       </Pressable>
                     )
                   })}
@@ -602,7 +600,7 @@ export default function PedidosScreen() {
               </View>
 
               <View style={styles.modalSection}>
-                <Text style={styles.sectionLabel}>Prioridade</Text>
+                <Text style={styles.sectionLabel}>Tier do Cliente</Text>
                 <View style={styles.optionsRow}>
                   {(['baixa', 'media', 'alta'] as PriorityType[]).map((p) => {
                     const style = getPriorityStyle(p);
@@ -612,7 +610,7 @@ export default function PedidosScreen() {
                         style={[styles.option, prioridade === p && {borderColor: style.color, backgroundColor: style.bg}]} 
                         onPress={() => setPrioridade(p)}
                       >
-                        <Text style={[styles.optionText, prioridade === p && {color: style.color}]}>{p}</Text>
+                        <Text style={[styles.optionText, prioridade === p && {color: style.color}]}>{style.label}</Text>
                       </Pressable>
                     )
                   })}
@@ -631,7 +629,7 @@ export default function PedidosScreen() {
                   {isSaving ? <ActivityIndicator color="#fff" size="small" /> : (
                     <>
                       <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
-                      <Text style={styles.saveButtonText}>{currentPedido ? 'Atualizar' : 'Criar'}</Text>
+                      <Text style={styles.saveButtonText}>{currentPedido ? 'Atualizar' : 'Registrar'}</Text>
                     </>
                   )}
                 </Pressable>
@@ -647,14 +645,14 @@ export default function PedidosScreen() {
               <View style={styles.statusModalIcon}>
                 <Ionicons name="trash-outline" size={32} color="#EF4444" />
               </View>
-              <Text style={styles.statusModalTitle}>Excluir Pedido</Text>
+              <Text style={styles.statusModalTitle}>Excluir Venda</Text>
               <Text style={styles.statusModalText}>
-                Tem certeza que deseja excluir o pedido de {currentPedido?.cliente}?
+                Tem certeza que deseja excluir o registro de {currentPedido?.cliente}?
               </Text>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Digite a senha de administrador"
-                placeholderTextColor="#94A3B8"
+                placeholder="Senha Administrativa"
+                placeholderTextColor="#64748B"
                 value={passwordInput}
                 onChangeText={setPasswordInput}
                 secureTextEntry
@@ -668,7 +666,7 @@ export default function PedidosScreen() {
                   onPress={handleDelete}
                   disabled={!passwordInput}
                 >
-                  <Text style={styles.deleteConfirmButtonText}>Excluir</Text>
+                  <Text style={styles.deleteConfirmButtonText}>Confirmar</Text>
                 </Pressable>
               </View>
             </View>
@@ -682,14 +680,14 @@ export default function PedidosScreen() {
               <View style={styles.statusModalIcon}>
                 <Ionicons name="swap-horizontal-outline" size={32} color="#0EA5E9" />
               </View>
-              <Text style={styles.statusModalTitle}>Alterar Status</Text>
+              <Text style={styles.statusModalTitle}>Atualizar Status</Text>
               <Text style={styles.statusModalText}>
-                Deseja alterar o status do pedido de {currentPedido?.cliente} para "{newStatus}"?
+                Mudar status para "{getStatusStyle(newStatus).label}"?
               </Text>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Digite a senha de alteração"
-                placeholderTextColor="#94A3B8"
+                placeholder="Senha de Autorização"
+                placeholderTextColor="#64748B"
                 value={statusPasswordInput}
                 onChangeText={setStatusPasswordInput}
                 secureTextEntry
@@ -715,430 +713,124 @@ export default function PedidosScreen() {
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    resizeMode: 'cover',
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 20, 40, 0.8)',
-  },
-  container: {
-    flex: 1,
-    paddingTop: StatusBar.currentHeight || 40,
-    paddingHorizontal: 16,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  screenTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  screenSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
-  },
+  background: { flex: 1, backgroundColor: '#0A0F1E' },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10, 15, 30, 0.92)' },
+  container: { flex: 1, paddingTop: StatusBar.currentHeight || 40, paddingHorizontal: 16 },
+  
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  screenTitle: { fontSize: 24, fontWeight: '900', color: '#fff', letterSpacing: 0.5 },
+  screenSubtitle: { fontSize: 14, color: '#94A3B8', marginTop: 2 },
+  
   addButton: {
-    backgroundColor: '#0EA5E9',
-    borderRadius: 12,
-    padding: 12,
+    width: 44, height: 44, borderRadius: 12,
+    backgroundColor: '#0EA5E9', justifyContent: 'center', alignItems: 'center',
+    shadowColor: "#0EA5E9", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8
   },
+
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    marginBottom: 16,
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#1E293B', borderRadius: 12,
+    paddingHorizontal: 12, marginBottom: 16,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)'
   },
-  searchInput: {
-    flex: 1,
-    padding: 12,
-    color: '#fff',
-    fontSize: 16,
-  },
-  filtersContainer: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
+  searchInput: { flex: 1, padding: 12, color: '#fff', fontSize: 14 },
+
+  filtersContainer: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    gap: 6,
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#1E293B', borderRadius: 12,
+    paddingVertical: 8, paddingHorizontal: 12, gap: 6,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)'
   },
-  filterChipActive: {
-    backgroundColor: '#0EA5E9',
-  },
-  filterChipText: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
-    textTransform: 'capitalize',
-  },
-  filterChipTextActive: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  statItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#F59E0B',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-    textTransform: 'capitalize',
-  },
-  listContent: {
-    paddingBottom: 100,
-  },
+  filterChipActive: { backgroundColor: '#0EA5E9', borderColor: '#0EA5E9' },
+  filterChipText: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  filterChipTextActive: { color: '#fff' },
+
+  statsContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+  statItem: { flex: 1, alignItems: 'center' },
+  statValue: { fontSize: 20, fontWeight: 'bold', color: '#F59E0B' },
+  statLabel: { fontSize: 11, color: '#64748B', textTransform: 'uppercase', fontWeight: '600' },
+
+  listContent: { paddingBottom: 100 },
+  
   card: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    backgroundColor: '#1E293B', borderRadius: 16, padding: 16, marginBottom: 12,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)'
   },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  cardTitleContainer: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  phoneContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-  },
-  cardPhone: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  badgesContainer: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-  },
-  priorityBadge: {
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  priorityText: {
-    fontSize: 12,
-    fontWeight: '500',
-    textTransform: 'capitalize',
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    gap: 4,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '500',
-    textTransform: 'capitalize',
-  },
-  cardProduct: {
-    fontSize: 16,
-    color: '#fff',
-    marginBottom: 8,
-  },
-  cardDetails: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  detailValue: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.9)',
-  },
-  addressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  addressText: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
-    flex: 1,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  statusActions: {
-    flex: 1,
-  },
-  statusActionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    gap: 4,
-  },
-  statusActionText: {
-    fontSize: 12,
-    fontWeight: '500',
-    textTransform: 'capitalize',
-  },
-  editActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  editButton: {
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-  },
-  deleteButton: {
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyIconContainer: {
-    marginBottom: 16,
-  },
-  emptyText: {
-    fontSize: 18,
-    color: '#fff',
-    marginBottom: 8,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  modalBackground: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1F2937',
-  },
-  formContainer: {
-    padding: 16,
-  },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1F2937',
-    marginBottom: 4,
-  },
-  inputWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  inputIcon: {
-    padding: 12,
-  },
-  inputField: {
-    flex: 1,
-    padding: 12,
-    fontSize: 16,
-    color: '#1F2937',
-  },
-  textArea: {
-    minHeight: 100,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  totalContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    marginBottom: 16,
-  },
-  totalLabel: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#1F2937',
-  },
-  totalValue: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#10B981',
-  },
-  modalSection: {
-    paddingHorizontal: 16,
-    marginBottom: 16,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1F2937',
-    marginBottom: 8,
-  },
-  optionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: '#fff',
-  },
-  optionText: {
-    fontSize: 14,
-    color: '#64748B',
-    textTransform: 'capitalize',
-  },
-  modalFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  cancelButton: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#1F2937',
-  },
-  saveButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#0EA5E9',
-    gap: 8,
-  },
-  saveButtonText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#fff',
-  },
-  buttonDisabled: {
-    backgroundColor: '#94A3B8',
-  },
-  centeredModal: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  statusModalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    width: width * 0.8,
-    alignItems: 'center',
-  },
-  statusModalIcon: {
-    marginBottom: 16,
-  },
-  statusModalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1F2937',
-    marginBottom: 8,
-  },
-  statusModalText: {
-    fontSize: 14,
-    color: '#64748B',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  passwordInput: {
-    width: '100%',
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#fff',
-    fontSize: 16,
-    color: '#1F2937',
-    marginBottom: 16,
-  },
-  deleteConfirmButton: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#EF4444',
-    alignItems: 'center',
-  },
-  deleteConfirmButtonText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#fff',
-  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
+  cardTitleContainer: { flex: 1 },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  phoneContainer: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  cardPhone: { fontSize: 12, color: '#94A3B8' },
+  
+  badgesContainer: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  priorityBadge: { borderRadius: 6, paddingVertical: 2, paddingHorizontal: 6 },
+  priorityText: { fontSize: 10, fontWeight: '700' },
+  statusBadge: { flexDirection: 'row', alignItems: 'center', borderRadius: 6, paddingVertical: 2, paddingHorizontal: 6, gap: 4 },
+  statusText: { fontSize: 10, fontWeight: '700' },
+
+  cardProduct: { fontSize: 15, color: '#E2E8F0', marginBottom: 12, fontWeight: '500' },
+  
+  cardDetails: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12, backgroundColor: 'rgba(0,0,0,0.2)', padding: 10, borderRadius: 8 },
+  detailItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  detailValue: { fontSize: 13, color: '#CBD5E1', fontWeight: '600' },
+
+  addressContainer: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+  addressText: { fontSize: 12, color: '#94A3B8', flex: 1 },
+
+  cardActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  statusActions: { flex: 1 },
+  statusActionButton: { flexDirection: 'row', alignItems: 'center', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, gap: 4, marginRight: 8 },
+  statusActionText: { fontSize: 10, fontWeight: '700' },
+  
+  editActions: { flexDirection: 'row', gap: 8 },
+  editButton: { padding: 8, borderRadius: 8, backgroundColor: 'rgba(245, 158, 11, 0.15)' },
+  deleteButton: { padding: 8, borderRadius: 8, backgroundColor: 'rgba(239, 68, 68, 0.15)' },
+
+  emptyState: { alignItems: 'center', paddingVertical: 40 },
+  emptyIconContainer: { marginBottom: 16 },
+  emptyText: { fontSize: 16, color: '#fff', marginBottom: 8, fontWeight: '600' },
+  emptySubtext: { fontSize: 14, color: '#64748B' },
+
+  // MODAL & FORM
+  modalBackground: { flex: 1, backgroundColor: '#0F172A' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
+  modalTitle: { fontSize: 20, fontWeight: '700', color: '#fff' },
+  closeButton: { padding: 4 },
+  
+  formContainer: { padding: 20 },
+  inputGroup: { marginBottom: 16 },
+  inputLabel: { fontSize: 12, fontWeight: '600', color: '#94A3B8', marginBottom: 6, marginLeft: 4 },
+  inputWithIcon: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1E293B', borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  inputIcon: { padding: 12 },
+  inputField: { flex: 1, padding: 12, fontSize: 15, color: '#fff' },
+  textArea: { minHeight: 100 },
+  inputRow: { flexDirection: 'row', gap: 12 },
+  
+  totalContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: 12, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(16, 185, 129, 0.3)' },
+  totalLabel: { fontSize: 14, fontWeight: '600', color: '#fff' },
+  totalValue: { fontSize: 18, fontWeight: 'bold', color: '#10B981' },
+
+  modalSection: { paddingHorizontal: 20, marginBottom: 16 },
+  sectionLabel: { fontSize: 12, fontWeight: '600', color: '#94A3B8', marginBottom: 8 },
+  optionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  option: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#1E293B' },
+  optionText: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+
+  modalFooter: { flexDirection: 'row', padding: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', gap: 12 },
+  cancelButton: { flex: 1, padding: 14, borderRadius: 12, backgroundColor: '#334155', alignItems: 'center' },
+  cancelButtonText: { fontSize: 15, fontWeight: '600', color: '#CBD5E1' },
+  saveButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 14, borderRadius: 12, backgroundColor: '#0EA5E9', gap: 8 },
+  saveButtonText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  buttonDisabled: { backgroundColor: '#1E293B', opacity: 0.5 },
+
+  // CONFIRM MODALS
+  centeredModal: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.8)', padding: 20 },
+  statusModalContent: { backgroundColor: '#1E293B', borderRadius: 16, padding: 24, width: '100%', maxWidth: 400, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  statusModalIcon: { marginBottom: 16, backgroundColor: 'rgba(255,255,255,0.05)', padding: 12, borderRadius: 50 },
+  statusModalTitle: { fontSize: 18, fontWeight: 'bold', color: '#fff', marginBottom: 8 },
+  statusModalText: { fontSize: 14, color: '#94A3B8', textAlign: 'center', marginBottom: 20 },
+  passwordInput: { width: '100%', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0F172A', fontSize: 15, color: '#fff', marginBottom: 20 },
+  deleteConfirmButton: { flex: 1, padding: 14, borderRadius: 12, backgroundColor: '#EF4444', alignItems: 'center' },
+  deleteConfirmButtonText: { fontSize: 15, fontWeight: '700', color: '#fff' },
 });

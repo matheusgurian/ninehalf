@@ -1,10 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from "@react-navigation/stack";
-// Import 'Component' e remove hooks desnecessários (useRef, useEffect, useNavigation)
 import React, { Component } from "react";
 import {
   Animated,
   Dimensions,
-  Image,
   ImageBackground,
   Pressable,
   ScrollView,
@@ -17,39 +16,34 @@ import { RootStackParamList } from "../../app/(tabs)";
 
 const { width, height } = Dimensions.get("window");
 
-// Define a interface de Props para o componente de classe
 type NavigationProps = StackNavigationProp<RootStackParamList, "Home">;
 interface Props {
   navigation: NavigationProps;
 }
 
-// O estado pode estar vazio se não houver estado reativo (animações são propriedades)
 interface State {}
 
-// Altera de 'function HomeScreen()' para 'class Fiship'
-export default class Fiship extends Component<Props, State> {
+export default class HomeScreen extends Component<Props, State> {
   
-  // Animações agora são propriedades da classe
-  // Remove 'useRef' e '.current'
+  // Animações (Preservadas da lógica original)
   fadeAnim = new Animated.Value(0);
   slideAnim = new Animated.Value(30);
   scaleAnim = new Animated.Value(0.9);
 
-  // 'useEffect' é substituído por 'componentDidMount'
   componentDidMount() {
     Animated.parallel([
-      Animated.timing(this.fadeAnim, { // Usa 'this.fadeAnim'
+      Animated.timing(this.fadeAnim, {
         toValue: 1,
         duration: 800,
         useNativeDriver: true,
       }),
-      Animated.spring(this.slideAnim, { // Usa 'this.slideAnim'
+      Animated.spring(this.slideAnim, {
         toValue: 0,
         tension: 50,
         friction: 7,
         useNativeDriver: true,
       }),
-      Animated.spring(this.scaleAnim, { // Usa 'this.scaleAnim'
+      Animated.spring(this.scaleAnim, {
         toValue: 1,
         tension: 50,
         friction: 7,
@@ -58,29 +52,25 @@ export default class Fiship extends Component<Props, State> {
     ]).start();
   }
 
-  // A lógica de renderização vai para dentro do método 'render()'
   render() {
-    // Acesso à navegação via 'this.props'
     const { navigation } = this.props;
-    
-    // Acesso às animações via 'this'
     const { fadeAnim, slideAnim, scaleAnim } = this;
 
     return (
       <>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+        {/* Recomenda-se trocar a imagem 'logo.jpg' por uma textura de concreto ou tênis em background */}
         <ImageBackground 
-          // ... (mesmos props de antes)
           source={require('../../assets/images/logo.jpg')}
           style={styles.backgroundImage}
           resizeMode="cover"
-          blurRadius={2}
+          blurRadius={10} // Blur aumentado para focar no conteúdo
         >
-          {/* Gradiente overlay */}
+          {/* Camadas de Overlay para o visual Dark Premium */}
           <View style={styles.gradientOverlay} />
           <View style={styles.gradientTop} />
           
-          {/* Elementos flutuantes decorativos */}
+          {/* Elementos decorativos abstratos */}
           <View style={styles.floatingCircle1} />
           <View style={styles.floatingCircle2} />
           
@@ -92,38 +82,36 @@ export default class Fiship extends Component<Props, State> {
               style={[
                 styles.container,
                 {
-                  opacity: fadeAnim, // Remove '.current'
+                  opacity: fadeAnim,
                   transform: [
-                    { translateY: slideAnim }, // Remove '.current'
-                    { scale: scaleAnim } // Remove '.current'
+                    { translateY: slideAnim },
+                    { scale: scaleAnim }
                   ],
                 }
               ]}
             >
-              {/* Card principal compacto */}
+              {/* Card Principal */}
               <View style={styles.card}>
                 
-                {/* Logo otimizado */}
+                {/* Logo Area */}
                 <View style={styles.logoContainer}>
                   <View style={styles.logoGlow} />
-                  <Image 
-                    source={{ uri: "https://cdn-icons-png.flaticon.com/512/3079/3079165.png" }}
-                    style={styles.logoImage}
-                    resizeMode="contain"
-                  />
+                  {/* Ícone representando um Tênis/Sneaker */}
+                  <Ionicons name="footsteps" size={40} color="#F59E0B" />
                 </View>
   
-                {/* Badge "Novo" */}
+                {/* Badge "Exclusive" */}
                 <View style={styles.newBadge}>
-                  <Text style={styles.newBadgeText}>NOVO</Text>
+                  <Text style={styles.newBadgeText}>EXCLUSIVE DROP</Text>
                 </View>
   
-                {/* Título compacto */}
-                <Text style={styles.welcomeText}>Bem-vindo ao</Text>
+                {/* Título da Marca */}
+                <Text style={styles.welcomeText}>Bem-vindo à</Text>
                 <Text style={styles.title}>
-                  <Text style={styles.brand}>Fish</Text>
-                  <Text style={styles.brandAccent}>Up</Text>
+                  <Text style={styles.brand}>Nine</Text>
+                  <Text style={styles.brandAccent}> Half</Text>
                 </Text>
+                <Text style={styles.brandSub}>9 ½ SNEAKER STORE</Text>
   
                 <View style={styles.dividerContainer}>
                   <View style={styles.dividerDot} />
@@ -131,82 +119,83 @@ export default class Fiship extends Component<Props, State> {
                   <View style={styles.dividerDot} />
                 </View>
   
-                {/* Descrição condensada */}
-                <Text style={styles.subtitle}>Gestão Inteligente de Piscicultura</Text>
+                {/* Descrição do Negócio */}
+                <Text style={styles.subtitle}>Estilo que define você.</Text>
                 <Text style={styles.description}>
-                  Controle completo da sua produção aquícola com tecnologia de ponta.
+                  A coleção mais exclusiva de sneakers, drops raros e acessórios de cuidado premium.
                 </Text>
   
-                {/* Features em grid compacto 2x2 */}
+                {/* Grid de Funcionalidades (Vitrine, Drops, Care, Market) */}
                 <View style={styles.features}>
                   <View style={styles.featureRow}>
+                    {/* Card 1: Vitrine (Antigo Tanques) */}
                     <View style={styles.featureCard}>
-                      <View style={[styles.iconContainer, styles.iconBlue]}>
-                        <Text style={styles.featureEmoji}>🐠</Text>
+                      <View style={[styles.iconContainer, styles.iconAccent]}>
+                        <Ionicons name="grid-outline" size={22} color="#F59E0B" />
                       </View>
-                      <Text style={styles.featureTitle}>Tanques</Text>
-                      <Text style={styles.featureDesc}>Monitoramento real</Text>
+                      <Text style={styles.featureTitle}>Vitrine</Text>
+                      <Text style={styles.featureDesc}>Estoque Real</Text>
                     </View>
   
+                    {/* Card 2: Drops (Antigo Lotes) */}
                     <View style={styles.featureCard}>
-                      <View style={[styles.iconContainer, styles.iconGreen]}>
-                        <Text style={styles.featureEmoji}>📈</Text>
+                      <View style={[styles.iconContainer, styles.iconPrimary]}>
+                        <Ionicons name="cube-outline" size={22} color="#0EA5E9" />
                       </View>
-                      <Text style={styles.featureTitle}>Lotes</Text>
-                      <Text style={styles.featureDesc}>Gestão de estoque</Text>
+                      <Text style={styles.featureTitle}>Drops</Text>
+                      <Text style={styles.featureDesc}>Novas Coleções</Text>
                     </View>
                   </View>
   
                   <View style={styles.featureRow}>
+                    {/* Card 3: Care (Antigo Alimentação) */}
                     <View style={styles.featureCard}>
                       <View style={[styles.iconContainer, styles.iconPurple]}>
-                        <Text style={styles.featureEmoji}>🍽️</Text>
+                        <Ionicons name="sparkles-outline" size={22} color="#8B5CF6" />
                       </View>
-                      <Text style={styles.featureTitle}>Alimentação</Text>
-                      <Text style={styles.featureDesc}>Programação auto</Text>
+                      <Text style={styles.featureTitle}>Care</Text>
+                      <Text style={styles.featureDesc}>Limpeza & Proteção</Text>
                     </View>
   
+                    {/* Card 4: Market (Antigo Relatórios) */}
                     <View style={styles.featureCard}>
-                      <View style={[styles.iconContainer, styles.iconOrange]}>
-                        <Text style={styles.featureEmoji}>📊</Text>
+                      <View style={[styles.iconContainer, styles.iconGreen]}>
+                        <Ionicons name="trending-up-outline" size={22} color="#10B981" />
                       </View>
-                      <Text style={styles.featureTitle}>Relatórios</Text>
-                      <Text style={styles.featureDesc}>Análises detalhadas</Text>
+                      <Text style={styles.featureTitle}>Market</Text>
+                      <Text style={styles.featureDesc}>Análise de Valor</Text>
                     </View>
                   </View>
                 </View>
   
-                {/* Botão CTA */}
+                {/* Botão de Ação (Login) */}
                 <Pressable
-                  android_ripple={{ color: "rgba(255,255,255,0.3)" }}
+                  android_ripple={{ color: "rgba(255,255,255,0.1)" }}
                   style={({ pressed }) => [
                     styles.pressable, 
                     pressed && styles.pressed
                   ]}
-                  // Usa 'navigation' obtido de 'this.props'
                   onPress={() => navigation.navigate("Login")} 
                 >
                   <View style={styles.button}>
                     <View style={styles.buttonGradient} />
-                    <Text style={styles.buttonText}>Começar Agora</Text>
-                    <View style={styles.buttonIconContainer}>
-                      <Text style={styles.buttonIcon}>→</Text>
-                    </View>
+                    <Text style={styles.buttonText}>Acessar Loja</Text>
+                    <Ionicons name="arrow-forward" size={20} color="#fff" />
                   </View>
                 </Pressable>
   
-                {/* Info footer do card */}
+                {/* Footer do Card */}
                 <View style={styles.infoRow}>
-                  <Text style={styles.infoText}>✓ Gratuito</Text>
+                  <Text style={styles.infoText}>✓ Autenticidade</Text>
                   <View style={styles.infoDivider} />
-                  <Text style={styles.infoText}>✓ Sem cartão</Text>
+                  <Text style={styles.infoText}>✓ Envio Rápido</Text>
                 </View>
               </View>
   
-              {/* Footer externo */}
+              {/* Footer da Tela */}
               <View style={styles.footer}>
                 <Text style={styles.footerText}>
-                  🌊 Tecnologia de ponta para aquicultura sustentável
+                  👟 Pisando fofo desde 2025
                 </Text>
               </View>
             </Animated.View>
@@ -217,46 +206,46 @@ export default class Fiship extends Component<Props, State> {
   }
 }
 
-// Os estilos permanecem exatamente os mesmos
 const styles = StyleSheet.create({
   backgroundImage: {
     flex: 1,
     width: '100%',
     height: '100%',
+    backgroundColor: '#050505', // Fallback color
   },
   gradientOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(6, 24, 44, 0.85)",
+    backgroundColor: "rgba(10, 15, 30, 0.92)", // Dark mode overlay pesado
   },
   gradientTop: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: height * 0.25,
-    backgroundColor: "rgba(14, 165, 233, 0.12)",
+    height: height * 0.4,
+    backgroundColor: "rgba(245, 158, 11, 0.05)", // Toque sutil de laranja no topo
   },
   floatingCircle1: {
     position: 'absolute',
-    top: 80,
-    right: 20,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(14, 165, 233, 0.08)",
-    borderWidth: 2,
-    borderColor: "rgba(14, 165, 233, 0.25)",
+    top: -50,
+    right: -20,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "rgba(14, 165, 233, 0.03)",
+    borderWidth: 1,
+    borderColor: "rgba(14, 165, 233, 0.1)",
   },
   floatingCircle2: {
     position: 'absolute',
     bottom: 100,
-    left: 15,
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: "rgba(34, 211, 238, 0.06)",
-    borderWidth: 2,
-    borderColor: "rgba(34, 211, 238, 0.18)",
+    left: -40,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: "rgba(245, 158, 11, 0.03)",
+    borderWidth: 1,
+    borderColor: "rgba(245, 158, 11, 0.1)",
   },
   scrollContent: {
     flexGrow: 1,
@@ -269,187 +258,179 @@ const styles = StyleSheet.create({
     paddingTop: (StatusBar.currentHeight || 20) + 10,
   },
   card: {
-    width: width * 0.94,
-    maxWidth: 440,
+    width: width * 0.92,
+    maxWidth: 420,
     padding: 24,
-    paddingTop: 28,
-    borderRadius: 32,
-    backgroundColor: "rgba(255, 255, 255, 0.97)",
+    paddingTop: 32,
+    borderRadius: 30,
+    backgroundColor: "#151B2C", // Card escuro
     alignItems: "center",
-    elevation: 20,
+    elevation: 15,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
     shadowRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.5)",
+    borderColor: "rgba(255, 255, 255, 0.08)",
   },
   logoContainer: {
-    width: 90,
-    height: 90,
+    width: 80,
+    height: 80,
     borderRadius: 24,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#1E293B",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 16,
-    borderWidth: 4,
-    borderColor: "#0EA5E9",
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "rgba(245, 158, 11, 0.3)", // Borda laranja suave
     elevation: 10,
-    shadowColor: "#0EA5E9",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
+    shadowColor: "#F59E0B",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
   },
   logoGlow: {
     position: 'absolute',
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: "#0EA5E9",
-    opacity: 0.15,
-  },
-  logoImage: {
-    width: 55,
-    height: 55,
-    tintColor: "#0EA5E9",
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: "#F59E0B",
+    opacity: 0.08,
   },
   newBadge: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: "#10B981",
+    top: 16,
+    right: 16,
+    backgroundColor: "rgba(245, 158, 11, 0.15)",
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 16,
-    elevation: 3,
-    shadowColor: "#10B981",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(245, 158, 11, 0.3)",
   },
   newBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: "900",
+    color: "#F59E0B",
+    fontSize: 10,
+    fontWeight: "800",
     letterSpacing: 0.8,
   },
   welcomeText: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: 12,
+    color: "#94A3B8",
     fontWeight: "600",
-    marginBottom: 2,
-    letterSpacing: 0.3,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
   },
   title: {
-    fontSize: 32,
+    fontSize: 36,
     fontWeight: "900",
     textAlign: "center",
-    marginBottom: 4,
+    lineHeight: 40,
   },
   brand: {
-    color: "#0F172A",
-    letterSpacing: -0.5,
+    color: "#FFFFFF",
+    letterSpacing: -1,
   },
   brandAccent: {
-    color: "#0EA5E9",
-    letterSpacing: -0.5,
+    color: "#F59E0B", // Laranja destaque
+    letterSpacing: -1,
+  },
+  brandSub: {
+    fontSize: 10,
+    color: "#64748B",
+    fontWeight: "bold",
+    letterSpacing: 3,
+    marginTop: 2,
+    marginBottom: 6,
   },
   dividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 14,
+    marginVertical: 16,
   },
   divider: {
-    height: 3,
+    height: 2,
     width: 40,
-    borderRadius: 2,
-    backgroundColor: "#0EA5E9",
-    marginHorizontal: 6,
+    borderRadius: 1,
+    backgroundColor: "#1E293B",
+    marginHorizontal: 8,
   },
   dividerDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: "#0EA5E9",
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#334155",
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "700",
-    color: "#1E293B",
+    color: "#E2E8F0",
     marginBottom: 8,
     textAlign: "center",
     letterSpacing: 0.2,
   },
   description: {
     fontSize: 13,
-    color: "#64748B",
+    color: "#94A3B8",
     textAlign: "center",
-    lineHeight: 19,
-    marginBottom: 20,
-    paddingHorizontal: 8,
+    lineHeight: 20,
+    marginBottom: 24,
+    paddingHorizontal: 12,
   },
   features: {
     width: "100%",
-    marginBottom: 20,
+    marginBottom: 24,
   },
   featureRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    gap: 10,
+    marginBottom: 12,
+    gap: 12,
   },
   featureCard: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
-    borderRadius: 18,
-    padding: 12,
+    backgroundColor: "rgba(30, 41, 59, 0.5)", // Fundo translúcido escuro
+    borderRadius: 16,
+    padding: 14,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "rgba(255, 255, 255, 0.05)",
   },
   iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 8,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
+    marginBottom: 10,
   },
-  iconBlue: {
-    backgroundColor: "#DBEAFE",
+  iconAccent: {
+    backgroundColor: "rgba(245, 158, 11, 0.15)", // Laranja
   },
-  iconGreen: {
-    backgroundColor: "#D1FAE5",
+  iconPrimary: {
+    backgroundColor: "rgba(14, 165, 233, 0.15)", // Azul
   },
   iconPurple: {
-    backgroundColor: "#E9D5FF",
+    backgroundColor: "rgba(139, 92, 246, 0.15)", // Roxo
   },
-  iconOrange: {
-    backgroundColor: "#FED7AA",
-  },
-  featureEmoji: {
-    fontSize: 20,
+  iconGreen: {
+    backgroundColor: "rgba(16, 185, 129, 0.15)", // Verde
   },
   featureTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
-    marginBottom: 3,
+    color: "#F1F5F9",
+    marginBottom: 2,
     textAlign: "center",
   },
   featureDesc: {
-    fontSize: 9,
+    fontSize: 10,
     color: "#64748B",
     textAlign: "center",
-    lineHeight: 12,
   },
   pressable: {
-    borderRadius: 18,
+    borderRadius: 16,
     overflow: "hidden",
     width: "100%",
   },
@@ -458,80 +439,62 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   button: {
-    backgroundColor: "#0EA5E9",
-    paddingVertical: 15,
+    backgroundColor: "#F59E0B", // Botão principal em Laranja
+    paddingVertical: 16,
     paddingHorizontal: 20,
-    borderRadius: 18,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
-    shadowColor: "#0EA5E9",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
+    gap: 8,
+    shadowColor: "#F59E0B",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
     elevation: 8,
-    borderWidth: 2,
-    borderColor: "rgba(255, 255, 255, 0.3)",
-    overflow: 'hidden',
   },
   buttonGradient: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: '50%',
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    height: '40%',
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
   },
   buttonText: {
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
-    letterSpacing: 0.4,
-    marginRight: 6,
-  },
-  buttonIconContainer: {
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  buttonIcon: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "bold",
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 14,
-    gap: 10,
+    marginTop: 18,
+    gap: 12,
   },
   infoText: {
-    fontSize: 10,
+    fontSize: 11,
     color: "#64748B",
-    fontWeight: "500",
+    fontWeight: "600",
   },
   infoDivider: {
     width: 1,
-    height: 10,
-    backgroundColor: "#CBD5E1",
+    height: 12,
+    backgroundColor: "#334155",
   },
   footer: {
-    marginTop: 16,
+    marginTop: 20,
     marginBottom: 10,
     paddingHorizontal: 20,
     alignItems: "center",
   },
   footerText: {
-    color: "rgba(255, 255, 255, 0.95)",
-    fontSize: 12,
-    fontWeight: "600",
+    color: "#475569",
+    fontSize: 11,
+    fontWeight: "500",
     textAlign: "center",
-    textShadowColor: "rgba(0, 0, 0, 0.5)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-    letterSpacing: 0.2,
+    letterSpacing: 0.3,
   },
 });

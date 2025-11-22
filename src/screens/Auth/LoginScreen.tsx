@@ -6,7 +6,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
-  Image,
   ImageBackground,
   KeyboardAvoidingView,
   Platform,
@@ -18,7 +17,7 @@ import {
   View,
 } from "react-native";
 import { RootStackParamList } from "../../../app/(tabs)/index";
-import { AuthButton, InputField, SwitchAuthLink } from "../../components/common/AuthUI"; // <-- IMPORTAÇÃO DOS NOVOS COMPONENTES
+import { AuthButton, InputField, SwitchAuthLink } from "../../components/common/AuthUI";
 import { auth } from "../../services/connectionFirebase";
 
 type NavigationProps = StackNavigationProp<RootStackParamList, "Login">;
@@ -80,7 +79,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, senha);
-      // A navegação agora é tratada pelo listener em index.tsx
+      // A navegação é automática via listener no index.tsx
     } catch (error: any) {
       Alert.alert("Erro de Login", "Verifique seu e-mail e senha.");
     } finally {
@@ -95,7 +94,7 @@ export default function LoginScreen() {
         source={require('../../../assets/images/logo.jpg')}
         style={styles.backgroundImage}
         resizeMode="cover"
-        blurRadius={3}
+        blurRadius={10} // Blur aumentado para destacar o card
       >
         <View style={styles.gradientOverlay} />
         
@@ -122,18 +121,17 @@ export default function LoginScreen() {
             >
               <View style={styles.card}>
                 
+                {/* Identidade Visual Nine Half */}
                 <View style={styles.logoContainer}>
-                  <Image 
-                    source={require('../../../assets/images/logo.jpg')}
-                    style={styles.logoImage}
-                    resizeMode="contain"
-                  />
+                  <View style={styles.logoBg}>
+                    <Ionicons name="footsteps" size={32} color="#F59E0B" />
+                  </View>
                 </View>
 
                 <View style={styles.header}>
                   <Text style={styles.title}>Bem-vindo de volta!</Text>
                   <Text style={styles.subtitle}>
-                    Entre na sua conta <Text style={styles.brandText}>FishUp</Text>
+                    Acesse sua conta <Text style={styles.brandText}>Nine Half</Text>
                   </Text>
                 </View>
 
@@ -177,7 +175,8 @@ export default function LoginScreen() {
                     onPress={handleLogin}
                     loading={loading}
                     icon="arrow-forward-outline"
-                    gradientColors={['#0EA5E9', '#0284C7']} // <-- CORRIGIDO
+                    // Gradiente Laranja (Identidade Visual)
+                    gradientColors={['#F59E0B', '#D97706']} 
                   />
 
                   <SwitchAuthLink
@@ -190,7 +189,7 @@ export default function LoginScreen() {
 
               <View style={styles.footer}>
                 <Text style={styles.footerText}>
-                  🔒 Seus dados estão seguros com criptografia
+                  🔒 Acesso seguro • 9 ½ Sneaker Store
                 </Text>
               </View>
             </Animated.View>
@@ -204,10 +203,11 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   backgroundImage: {
     flex: 1,
+    backgroundColor: '#0A0F1E',
   },
   gradientOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(6, 24, 44, 0.88)",
+    backgroundColor: "rgba(10, 15, 30, 0.85)", // Fundo escuro para contraste
   },
   container: {
     flex: 1,
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: "rgba(255, 255, 255, 0.98)",
+    backgroundColor: "#FFFFFF", // Card branco para contraste com inputs padrão
     borderRadius: 32,
     padding: 28,
     elevation: 20,
@@ -236,6 +236,22 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     marginBottom: 24,
+    marginTop: -50, // Efeito de logo "saindo" do card
+  },
+  logoBg: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#1E293B", // Círculo escuro
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 4,
+    borderColor: "#FFFFFF",
+    elevation: 5,
+    shadowColor: "#F59E0B",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   logoImage: {
     width: 90,
@@ -246,18 +262,18 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   title: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: "800",
     color: "#0F172A",
+    marginBottom: 4,
   },
   subtitle: {
     fontSize: 14,
     color: "#64748B",
-    marginTop: 4,
   },
   brandText: {
-    color: "#0EA5E9",
-    fontWeight: "700",
+    color: "#F59E0B", // Laranja
+    fontWeight: "800",
   },
   form: {
     width: "100%",
@@ -271,18 +287,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   forgotPasswordText: {
-    color: "#0EA5E9",
+    color: "#F59E0B",
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   footer: {
-    marginTop: 20,
+    marginTop: 24,
     alignItems: "center",
   },
   footerText: {
-    color: "rgba(255, 255, 255, 0.9)",
+    color: "rgba(255, 255, 255, 0.6)",
     fontSize: 12,
     fontWeight: "600",
+    letterSpacing: 0.5,
   },
 });
-
