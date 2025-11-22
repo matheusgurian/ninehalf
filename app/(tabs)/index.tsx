@@ -1,7 +1,10 @@
 import { createStackNavigator } from "@react-navigation/stack";
 import { onAuthStateChanged, User } from 'firebase/auth';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StatusBar, View } from 'react-native';
+
+// Importação do Contexto do Carrinho
+import { CartProvider } from "../../src/context/CartContext";
 
 // Importação de todas as telas
 import AlimentacaoScreen from "../../src/screens/AlimentacaoScreen";
@@ -19,24 +22,35 @@ import TanquesScreen from "../../src/screens/TanquesScreen";
 import PlaceholderScreen from "../../src/screens/TelaPlaceholder";
 import { auth } from "../../src/services/connectionFirebase";
 
-// --- DEFINIÇÕES DE TIPO ---
+// --- DEFINIÇÕES DE TIPO GLOBAIS (Schema Nine Half) ---
 
 export type Tanque = {
   id: string; 
   name: string; 
   location: string; 
-  comprimento: number;
-  largura: number; 
-  profundidade: number; 
-  volume: number; 
+  volume: number; // Capacidade em Pares
   createdAt?: string;
   updatedAt?: string;
+  // Campos operacionais
+  currentLoad?: number; 
+  occupancyRate?: number;
+  // Legado (Mantido para compatibilidade segura)
+  comprimento?: number;
+  largura?: number; 
+  profundidade?: number; 
   status?: 'ativo' | 'manutencao' | 'inativo';
   tipo?: 'concreto' | 'fibra' | 'terra' | 'outro';
 };
 
 export type Peixe = {
   id: string; 
+  // Campos Nine Half (Oficiais)
+  marca?: string;
+  modelo?: string;
+  cor?: string;
+  tamanho?: string; // Grade
+  preco?: string;   // Preço Base
+  // Campos Legados (Mapeados)
   nomePopular: string; 
   nomeCientifico: string; 
   familia: string;
@@ -52,19 +66,35 @@ export type Peixe = {
 export type Lote = {
   id: string; 
   nomeLote: string; 
-  especie: string; 
   quantidade: number;
   quantidadeInicial: number;
+  
+  // Dados do Produto (Denormalizados)
+  productId?: string;
+  marca?: string;
+  modelo?: string;
+  cor?: string;
+  tamanho?: string;
+  
+  // Financeiro
+  custoUnitario?: number;
+  precoVenda?: number;
+  
+  // Logística
   fornecedor: string; 
-  pesoInicialMedio: number;
-  comprimentoInicialMedio?: number;
   tanqueId: string;
   tanqueNome: string; 
-  dataInicio: string; 
+  dataInicio: string; // Data Entrada
+  dataEstimadaColheita?: string; // Previsão Saída
+  
   observacoes?: string;
-  status?: 'ativo' | 'colhido' | 'transferido' | 'doente';
+  status?: 'ativo' | 'colhido' | 'transferido' | 'doente'; // ativo / esgotado / hold
+  
+  // Legado
+  especie: string; 
+  pesoInicialMedio: number;
+  comprimentoInicialMedio?: number; // Mapeado para Grade no Drop
   faseCultivo?: 'alevinagem' | 'recria' | 'engorda' | 'terminacao';
-  dataEstimadaColheita?: string;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -74,7 +104,14 @@ export type AlimentacaoRegistro = {
   data: string; 
   loteId: string; 
   loteNome: string;
-  quantidadeFornecida: number; 
+  
+  // Care & Maintenance
+  servico?: string; // Limpeza, Restauração
+  nivelSujeira?: number;
+  quantidadeFornecida: number; // Insumo usado (ml)
+  custoRacao?: number; // Custo do serviço
+  
+  // Legado
   sobrasEstimadas: number;
   biomassaCalculada: number; 
   taxaAlimentarAplicada: number;
@@ -85,18 +122,24 @@ export type AlimentacaoRegistro = {
   observacoes?: string;
 };
 
-// TIPO BIOMETRIA ATUALIZADO COM NOVOS CAMPOS
 export type BiometriaRegistro = {
   id: string; 
   data: string; 
   loteId: string; 
   loteNome: string;
+  
+  // Legit Check & Quality
+  reprovados?: number;
+  taxaAprovacao?: number;
+  scoreCondicao?: number;
+  condicaoCaixa?: string;
+  itemsInspecionados?: number;
+  
+  // Legado
+  mortalidadeRegistrada: number; 
   pesoMedioCalculado: number; 
   biomassaTotalEstimada: number;
-  mortalidadeRegistrada: number; 
   observacoes?: string;
-  
-  // NOVOS CAMPOS BIOMÉTRICOS
   comprimentoMedio?: number;
   taxaCrescimentoDiario?: number;
   conversaoAlimentar?: number;
@@ -105,45 +148,12 @@ export type BiometriaRegistro = {
   quantidadePeixesInicial?: number;
   quantidadePeixesAtual?: number;
   racaoConsumida?: number;
-  
-  // CAMPOS ADICIONAIS PARA CÁLCULOS
-  ganhoPesoDiario?: number;
-  fatorCondicao?: number;
-  biomassaPorMetroCubico?: number;
-  diasCultivo?: number;
-  
-  // PARÂMETROS DE QUALIDADE DE ÁGUA (opcionais)
-  temperaturaAgua?: number;
-  phAgua?: number;
-  oxigenioDissolvido?: number;
-  amonia?: number;
-  nitrito?: number;
-};
-
-// TIPO PARA REGISTROS DE QUALIDADE DE ÁGUA
-export type QualidadeAguaRegistro = {
-  id: string;
-  data: string;
-  tanqueId: string;
-  tanqueNome: string;
-  loteId?: string;
-  loteNome?: string;
-  temperatura: number;
-  ph: number;
-  oxigenioDissolvido: number;
-  amonia: number;
-  nitrito: number;
-  nitrato: number;
-  transparencia?: number;
-  alcalinidade?: number;
-  dureza?: number;
-  observacoes?: string;
 };
 
 export type Pedido = {
   id: string;
   cliente: string;
-  produto: string;
+  produto: string; // Resumo textual
   quantidade: number;
   valor: number;
   status: 'pendente' | 'processando' | 'concluido' | 'cancelado';
@@ -152,96 +162,30 @@ export type Pedido = {
   createdAt?: string;
   updatedAt?: string;
   
-  // CAMPOS EXPANDIDOS PARA PEDIDOS
+  // Dados Detalhados
+  items?: Array<{
+    id: string;
+    modelo: string;
+    marca: string;
+    tamanho: string;
+    preco: number;
+    quantidade: number;
+  }>;
+  
+  // Metadados de Entrega
   telefoneCliente?: string;
   emailCliente?: string;
   enderecoEntrega?: string;
-  especie?: string;
-  tamanho?: string;
   observacoes?: string;
+  
+  // Venda Manual
+  loteId?: string;
+  marca?: string;
+  modelo?: string;
+  
   prioridade?: 'baixa' | 'media' | 'alta';
   formaPagamento?: 'dinheiro' | 'cartao' | 'transferencia' | 'pix';
   statusPagamento?: 'pendente' | 'pago' | 'parcial';
-};
-
-// NOVO TIPO PARA RELATÓRIOS E ANÁLISES
-export type Relatorio = {
-  id: string;
-  tipo: 'producao' | 'vendas' | 'biometria' | 'alimentacao' | 'qualidade_agua';
-  periodo: 'diario' | 'semanal' | 'mensal' | 'anual';
-  dataInicio: string;
-  dataFim: string;
-  metricas: {
-    producaoTotal?: number;
-    vendasTotal?: number;
-    taxaSobrevivenciaMedia?: number;
-    conversaoAlimentarMedia?: number;
-    custoProducao?: number;
-    lucro?: number;
-  };
-  createdAt: string;
-};
-
-// NOVO TIPO PARA CLIENTES
-export type Cliente = {
-  id: string;
-  nome: string;
-  telefone: string;
-  email?: string;
-  endereco?: string;
-  tipo: 'varejo' | 'atacado' | 'distribuidor';
-  cpfCnpj?: string;
-  observacoes?: string;
-  dataCadastro: string;
-  pedidosRealizados: number;
-  valorTotalComprado: number;
-};
-
-// NOVO TIPO PARA FORNECEDORES
-export type Fornecedor = {
-  id: string;
-  nome: string;
-  tipo: 'racao' | 'alevino' | 'equipamento' | 'outros';
-  telefone: string;
-  email?: string;
-  endereco?: string;
-  produtosFornecidos: string[];
-  avaliacao?: number;
-  observacoes?: string;
-  dataCadastro: string;
-};
-
-// NOVO TIPO PARA ESTOQUE DE RAÇÃO
-export type EstoqueRacao = {
-  id: string;
-  tipoRacao: string;
-  marca?: string;
-  quantidade: number;
-  unidade: 'kg' | 'saco';
-  pesoPorSaco?: number;
-  dataCompra: string;
-  dataValidade: string;
-  fornecedorId: string;
-  fornecedorNome: string;
-  custoUnitario: number;
-  localArmazenamento?: string;
-  observacoes?: string;
-};
-
-// NOVO TIPO PARA MANUTENÇÕES
-export type Manutencao = {
-  id: string;
-  tipo: 'preventiva' | 'corretiva' | 'preditiva';
-  equipamento: string;
-  tanqueId?: string;
-  descricao: string;
-  dataProgramada: string;
-  dataRealizacao?: string;
-  status: 'agendada' | 'em_andamento' | 'concluida' | 'cancelada';
-  custo?: number;
-  responsavel: string;
-  observacoes?: string;
-  createdAt: string;
 };
 
 // --- TIPOS DE NAVEGAÇÃO ---
@@ -259,12 +203,6 @@ export type RootStackParamList = {
   Relatorios: undefined;
   ListaUsuarios: undefined;
   Pedidos: undefined;
-  // NOVAS TELAS (se necessário futuramente)
-  // QualidadeAgua: undefined;
-  // Clientes: undefined;
-  // Fornecedores: undefined;
-  // Estoque: undefined;
-  // Manutencao: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -276,7 +214,7 @@ function AuthStack() {
       screenOptions={{ 
         headerShown: false,
         gestureEnabled: true,
-        cardStyle: { backgroundColor: '#fff' }
+        cardStyle: { backgroundColor: '#0A0F1E' } 
       }}
     >
       <Stack.Screen name="Home" component={HomeScreen} />
@@ -292,7 +230,7 @@ function AppStack() {
       screenOptions={{ 
         headerShown: false,
         gestureEnabled: true,
-        cardStyle: { backgroundColor: '#f8fafc' },
+        cardStyle: { backgroundColor: '#0A0F1E' },
         animation: 'slide_from_right'
       }}
     >
@@ -324,11 +262,16 @@ export default function RootStack() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc' }}>
-        <ActivityIndicator size="large" color="#0EA5E9" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0A0F1E' }}>
+        <StatusBar barStyle="light-content" backgroundColor="#0A0F1E" />
+        <ActivityIndicator size="large" color="#F59E0B" />
       </View>
     );
   }
 
-  return user ? <AppStack /> : <AuthStack />;
+  return (
+    <CartProvider>
+      {user ? <AppStack /> : <AuthStack />}
+    </CartProvider>
+  );
 }

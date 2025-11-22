@@ -18,11 +18,13 @@ import {
   View
 } from "react-native";
 import { RootStackParamList } from "../../app/(tabs)";
+// Importação do Contexto para o Badge do Carrinho
+import { useCart } from "../context/CartContext";
 import { auth, database } from "../services/connectionFirebase";
 
 type NavigationProps = StackNavigationProp<RootStackParamList, "Dashboard">;
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 // ==================== INTERFACES ====================
 interface Order {
@@ -40,10 +42,10 @@ interface ActionCardProps {
   title: string;
   icon: any;
   onPress: () => void;
-  gradient: string[]; // Mantido array de cores para compatibilidade
-  value?: number;
+  gradient: string[];
+  value?: number | string;
   iconFamily?: string;
-  subtitle?: string; // Novo campo opcional para descrição visual
+  subtitle?: string;
 }
 
 interface QuickStatProps {
@@ -67,39 +69,91 @@ export default function DashboardScreen() {
   const navigation = useNavigation<NavigationProps>();
   const user = auth.currentUser;
   
-  // Summary mapeia: tanks -> Vitrine, lots -> Drops, peixes -> Modelos, pedidos -> Vendas
-  const [summary, setSummary] = useState({ tanks: 0, lots: 0, peixes: 0, pedidos: 0 });
+  // Hook do Carrinho para mostrar o Badge de notificação
+  const { cartCount } = useCart(); 
+  
+  // Estado para métricas
+  const [metrics, setMetrics] = useState({
+    totalRevenue: 0,
+    stockValue: 0,
+    totalItems: 0,
+    totalModels: 0,
+    pendingOrdersCount: 0
+  });
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   
+  // Animações
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(-width * 0.8)).current;
   const headerAnim = useRef(new Animated.Value(0)).current;
   const cardsAnim = useRef(new Animated.Value(30)).current;
   const statsAnim = useRef(new Animated.Value(0)).current;
 
-  // ==================== EFFECTS ====================
+  // ==================== LÓGICA DE DADOS ====================
   useEffect(() => {
     if (!user) return;
     
-    // Referências do Firebase (Lógica mantida)
-    const tanksRef = ref(database, `users/${user.uid}/tanks`);
     const lotsRef = ref(database, `users/${user.uid}/lots`);
-    const peixesRef = ref(database, `users/${user.uid}/peixes`);
+    const modelsRef = ref(database, `users/${user.uid}/peixes`);
     const ordersRef = ref(database, `users/${user.uid}/orders`);
 
-    const unsubTanks = onValue(tanksRef, s => setSummary(p => ({ ...p, tanks: s.exists() ? Object.keys(s.val()).length : 0 })));
-    const unsubLots = onValue(lotsRef, s => setSummary(p => ({ ...p, lots: s.exists() ? Object.keys(s.val()).length : 0 })));
-    const unsubPeixes = onValue(peixesRef, s => setSummary(p => ({ ...p, peixes: s.exists() ? Object.keys(s.val()).length : 0 })));
-    
-    const unsubOrders = onValue(ordersRef, snapshot => {
+    // 1. Calcular Valor em Estoque e Itens
+    const unsubLots = onValue(lotsRef, (snapshot) => {
+      let stockVal = 0;
+      let itemsCount = 0;
+      
+      if (snapshot.exists()) {
         const data = snapshot.val();
-        const loadedOrders = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
-        setOrders(loadedOrders.sort((a, b) => b.timestamp - a.timestamp));
-        setSummary(p => ({ ...p, pedidos: loadedOrders.length }));
+        Object.values(data).forEach((lote: any) => {
+          if (lote.status === 'ativo') {
+            // Usa preço de venda ou custo médio
+            const price = parseFloat(lote.precoVenda || lote.pesoInicialMedio) || 0;
+            const qty = parseInt(lote.quantidade) || 0;
+            stockVal += price * qty;
+            itemsCount += qty;
+          }
+        });
+      }
+      setMetrics(prev => ({ ...prev, stockValue: stockVal, totalItems: itemsCount }));
     });
 
+    // 2. Contar Modelos no Catálogo
+    const unsubModels = onValue(modelsRef, (snapshot) => {
+      const count = snapshot.exists() ? Object.keys(snapshot.val()).length : 0;
+      setMetrics(prev => ({ ...prev, totalModels: count }));
+    });
+    
+    // 3. Calcular Faturamento e Pedidos Pendentes
+    const unsubOrders = onValue(ordersRef, (snapshot) => {
+      let revenue = 0;
+      let pending = 0;
+      const loadedOrders: Order[] = [];
+
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        Object.keys(data).forEach(key => {
+          const order = { id: key, ...data[key] };
+          loadedOrders.push(order);
+          
+          if (order.status !== 'cancelado') {
+            revenue += parseFloat(order.valor) || 0;
+          }
+          
+          if (order.status === 'pendente' || order.status === 'processando') {
+            pending++;
+          }
+        });
+      }
+      
+      // Ordena por mais recente
+      setOrders(loadedOrders.sort((a, b) => b.timestamp - a.timestamp));
+      setMetrics(prev => ({ ...prev, totalRevenue: revenue, pendingOrdersCount: pending }));
+    });
+
+    // Inicia animações
     Animated.parallel([
       Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
       Animated.timing(headerAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
@@ -108,9 +162,8 @@ export default function DashboardScreen() {
     ]).start();
     
     return () => {
-      unsubTanks();
       unsubLots();
-      unsubPeixes();
+      unsubModels();
       unsubOrders();
     };
   }, [user]);
@@ -146,10 +199,14 @@ export default function DashboardScreen() {
     setRefreshing(true);
     setTimeout(() => {
       setRefreshing(false);
-    }, 1500);
+    }, 1000);
   }, []);
 
-  // ==================== COMPONENTES UI ====================
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  };
+
+  // ==================== COMPONENTES INTERNOS ====================
   
   const ActionCard = ({ title, icon, onPress, gradient, value, iconFamily = 'Ionicons', subtitle }: ActionCardProps) => {
     const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -164,8 +221,8 @@ export default function DashboardScreen() {
           style={[
             styles.modernActionCard,
             { 
-              backgroundColor: '#1E293B', // Card escuro padrão
-              borderLeftColor: gradient[0], // Acento de cor na borda
+              backgroundColor: '#1E293B',
+              borderLeftColor: gradient[0],
               transform: [{ scale: scaleAnim }]
             }
           ]}
@@ -211,7 +268,9 @@ export default function DashboardScreen() {
             <Ionicons name={icon} size={16} color={color} />
           )}
         </View>
-        <Text style={[styles.statValue, { color: '#fff' }]}>{value}</Text>
+        <Text style={[styles.statValue, { color: '#fff' }]} numberOfLines={1} adjustsFontSizeToFit>
+            {value}
+        </Text>
         <View style={[styles.statBar, { backgroundColor: color }]} />
       </Animated.View>
     );
@@ -243,7 +302,6 @@ export default function DashboardScreen() {
   );
 
   const OrderItem = ({ item }: { item: Order }) => {
-    // Configuração de cores baseada no status
     const getStatusColor = (status: string) => {
         if (status === 'concluido') return '#10B981';
         if (status === 'cancelado') return '#EF4444';
@@ -260,7 +318,7 @@ export default function DashboardScreen() {
         </View>
         <View style={styles.orderInfo}>
             <Text style={styles.orderClient}>{item.cliente}</Text>
-            <Text style={styles.orderProduct}>{item.produto}</Text>
+            <Text style={styles.orderProduct} numberOfLines={1}>{item.produto}</Text>
         </View>
         <View style={styles.orderMeta}>
             <Text style={styles.orderValue}>R$ {item.valor.toFixed(2)}</Text>
@@ -270,7 +328,6 @@ export default function DashboardScreen() {
     );
   };
 
-  // ==================== RENDER ====================
   if (!user) {
     return (
       <View style={styles.loadingContainer}>
@@ -278,8 +335,6 @@ export default function DashboardScreen() {
       </View>
     );
   }
-
-  const pendingOrders = orders.filter(o => o.status === 'pendente' || o.status === 'processando').length;
 
   return (
     <>
@@ -293,13 +348,17 @@ export default function DashboardScreen() {
           </Pressable>
           
           <View style={styles.brandContainer}>
-            <Text style={styles.brandTitle}>NINE<Text style={styles.brandAccent}>HALF</Text></Text>
+            <Text style={styles.brandTitle}>HYPE<Text style={styles.brandAccent}>CENTER</Text></Text>
           </View>
           
-          <Pressable onPress={() => navigateTo("Perfil", { userId: user.uid })} style={styles.profileBtn}>
-             <View style={styles.avatarPlaceholder}>
-                <Text style={styles.avatarText}>{user.email?.charAt(0).toUpperCase()}</Text>
-             </View>
+          {/* Ícone de Carrinho com Badge */}
+          <Pressable onPress={() => navigateTo("Peixes")} style={styles.headerIconBtn}>
+             <Ionicons name="cart-outline" size={24} color="#fff" />
+             {cartCount > 0 && (
+                <View style={styles.headerBadge}>
+                    <Text style={styles.headerBadgeText}>{cartCount}</Text>
+                </View>
+             )}
           </Pressable>
         </Animated.View>
 
@@ -311,65 +370,88 @@ export default function DashboardScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F59E0B" colors={['#F59E0B']} progressBackgroundColor="#1E293B"/>
           }
         >
-          {/* WELCOME SECTION */}
+          {/* WELCOME */}
           <View style={styles.welcomeSection}>
-            <Text style={styles.welcomeLabel}>HYPE CENTER</Text>
-            <Text style={styles.welcomeTitle}>Painel de Controle</Text>
+            <Text style={styles.welcomeLabel}>DASHBOARD FINANCEIRO</Text>
+            <Text style={styles.welcomeTitle}>Visão Geral</Text>
           </View>
 
-          {/* QUICK STATS GRID */}
+          {/* METRICS GRID */}
           <View style={styles.statsGrid}>
-            <QuickStat title="Vitrine" value={summary.tanks} icon="grid" color="#3B82F6" />
-            <QuickStat title="Drops" value={summary.lots} icon="layers" color="#F59E0B" />
-            <QuickStat title="Modelos" value={summary.peixes} icon="pricetag" color="#8B5CF6" />
-            <QuickStat title="Vendas" value={summary.pedidos} icon="card" color="#10B981" />
+            <QuickStat 
+                title="Faturamento" 
+                value={formatCurrency(metrics.totalRevenue)} 
+                icon="cash-outline" 
+                color="#10B981" 
+            />
+            <QuickStat 
+                title="Valuation (Estoque)" 
+                value={formatCurrency(metrics.stockValue)} 
+                icon="wallet-outline" 
+                color="#F59E0B" 
+            />
+            <QuickStat 
+                title="Pares em Estoque" 
+                value={metrics.totalItems} 
+                icon="layers-outline" 
+                color="#3B82F6" 
+            />
+            <QuickStat 
+                title="Modelos" 
+                value={metrics.totalModels} 
+                icon="pricetags-outline" 
+                color="#8B5CF6" 
+            />
           </View>
           
-          {/* ACTIONS GRID */}
+          {/* MODULES GRID */}
           <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>GERENCIAMENTO</Text>
+            <Text style={styles.sectionTitle}>ACESSO RÁPIDO</Text>
             
             <View style={styles.cardsColumn}>
-              {/* Tanques -> Vitrine */}
               <ActionCard 
-                title="Vitrine" 
-                subtitle="Gerenciar Estoque"
-                icon="grid-outline" 
-                gradient={['#3B82F6']} 
-                value={summary.tanks} 
-                onPress={() => navigateTo("Tanques")} 
-              />
-              
-              {/* Lotes -> Drops */}
-              <ActionCard 
-                title="Drops" 
-                subtitle="Lançamentos & Coleções"
-                icon="cube-outline" 
-                gradient={['#F59E0B']} 
-                value={summary.lots} 
-                onPress={() => navigateTo("Lotes")} 
-              />
-              
-              {/* Espécies -> Modelos */}
-              <ActionCard 
-                title="Modelos" 
-                subtitle="Catálogo de Silhuetas"
-                icon="pricetags-outline" 
+                title="Catálogo & Carrinho" 
+                subtitle="Novos Produtos e Vendas"
+                icon="footsteps-outline" 
                 gradient={['#8B5CF6']} 
-                value={summary.peixes} 
+                value={metrics.totalModels} 
                 onPress={() => navigateTo("Peixes")} 
               />
               
-              {/* Alimentação -> Care */}
               <ActionCard 
-                title="Care" 
+                title="Drops & Estoque" 
+                subtitle="Gestão de Inventário"
+                icon="cube-outline" 
+                gradient={['#F59E0B']} 
+                value={metrics.totalItems} 
+                onPress={() => navigateTo("Lotes")} 
+              />
+              
+              <ActionCard 
+                title="Vendas & Pedidos" 
+                subtitle="Histórico e Status"
+                icon="receipt-outline" 
+                gradient={['#10B981']} 
+                value={metrics.pendingOrdersCount} 
+                onPress={() => navigateTo("Pedidos")} 
+              />
+
+              <ActionCard 
+                title="Vitrines & Locais" 
+                subtitle="Organização Física"
+                icon="grid-outline" 
+                gradient={['#0EA5E9']} 
+                onPress={() => navigateTo("Tanques")} 
+              />
+              
+              <ActionCard 
+                title="Sneaker Care" 
                 subtitle="Limpeza & Manutenção"
                 icon="sparkles-outline" 
                 gradient={['#EC4899']} 
                 onPress={() => navigateTo("Alimentacao")} 
               />
               
-              {/* Biometria -> Legit Check */}
               <ActionCard 
                 title="Legit Check" 
                 subtitle="Controle de Qualidade"
@@ -377,20 +459,10 @@ export default function DashboardScreen() {
                 gradient={['#14B8A6']} 
                 onPress={() => navigateTo("Biometria")} 
               />
-              
-              {/* Pedidos -> Vendas */}
-              <ActionCard 
-                title="Vendas" 
-                subtitle="Pedidos Recentes"
-                icon="card-outline" 
-                gradient={['#10B981']} 
-                value={pendingOrders} 
-                onPress={() => navigateTo("Pedidos")} 
-              />
             </View>
           </View>
           
-          {/* RECENT ORDERS */}
+          {/* RECENT ACTIVITY */}
           {orders.length > 0 && (
             <View style={styles.sectionContainer}>
               <View style={styles.sectionHeaderRow}>
@@ -411,7 +483,7 @@ export default function DashboardScreen() {
           <View style={{ height: 80 }} />
         </Animated.ScrollView>
 
-        {/* SIDE MENU MODAL */}
+        {/* MENU LATERAL */}
         <Modal
           visible={menuVisible}
           transparent
@@ -423,7 +495,6 @@ export default function DashboardScreen() {
             <Pressable style={StyleSheet.absoluteFill} onPress={toggleMenu} />
             <Animated.View style={[styles.menuContainer, { transform: [{ translateX: slideAnim }] }]}>
               
-              {/* Menu Header */}
               <View style={styles.menuHeader}>
                 <View style={styles.menuUser}>
                     <View style={styles.menuAvatar}>
@@ -443,22 +514,27 @@ export default function DashboardScreen() {
                 <View style={styles.menuGroup}>
                     <Text style={styles.menuGroupTitle}>LOJA</Text>
                     <MenuItem icon="home-outline" title="Dashboard" onPress={() => navigateTo("Dashboard")} />
-                    <MenuItem icon="grid-outline" title="Vitrine (Tanques)" badge={summary.tanks} onPress={() => navigateTo("Tanques")} />
-                    <MenuItem icon="cube-outline" title="Drops (Lotes)" badge={summary.lots} onPress={() => navigateTo("Lotes")} />
-                    <MenuItem icon="pricetags-outline" title="Modelos (Espécies)" badge={summary.peixes} onPress={() => navigateTo("Peixes")} />
+                    <MenuItem icon="pricetags-outline" title="Catálogo" onPress={() => navigateTo("Peixes")} />
+                    <MenuItem icon="cube-outline" title="Estoque" badge={metrics.totalItems} onPress={() => navigateTo("Lotes")} />
                 </View>
                 
                 <View style={styles.menuGroup}>
                     <Text style={styles.menuGroupTitle}>OPERAÇÕES</Text>
-                    <MenuItem icon="card-outline" title="Vendas" badge={pendingOrders} onPress={() => navigateTo("Pedidos")} />
-                    <MenuItem icon="sparkles-outline" title="Care (Alimentação)" onPress={() => navigateTo("Alimentacao")} />
-                    <MenuItem icon="scan-outline" title="Legit Check (Biometria)" onPress={() => navigateTo("Biometria")} />
+                    <MenuItem icon="receipt-outline" title="Vendas" badge={metrics.pendingOrdersCount} onPress={() => navigateTo("Pedidos")} />
+                    <MenuItem icon="grid-outline" title="Vitrines" onPress={() => navigateTo("Tanques")} />
+                    <MenuItem icon="sparkles-outline" title="Care" onPress={() => navigateTo("Alimentacao")} />
+                    <MenuItem icon="scan-outline" title="Legit Check" onPress={() => navigateTo("Biometria")} />
+                </View>
+
+                <View style={styles.menuGroup}>
+                    <Text style={styles.menuGroupTitle}>INTELIGÊNCIA</Text>
+                    <MenuItem icon="bar-chart-outline" title="Analytics" onPress={() => navigateTo("Relatorios")} />
                 </View>
 
                 <View style={styles.menuGroup}>
                     <Text style={styles.menuGroupTitle}>CONTA</Text>
+                    <MenuItem icon="card-outline" title="Member Pass" onPress={() => navigateTo("ListaUsuarios")} />
                     <MenuItem icon="person-outline" title="Meu Perfil" onPress={() => navigateTo("Perfil", { userId: user.uid })} />
-                    <MenuItem icon="settings-outline" title="Configurações" onPress={() => {}} />
                 </View>
               </ScrollView>
 
@@ -478,7 +554,7 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: '#0A0F1E', // Fundo Dark Blue/Black
+    backgroundColor: '#0A0F1E',
   },
   loadingContainer: {
     flex: 1,
@@ -505,6 +581,24 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 12,
   },
+  headerBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: '#EF4444',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#0A0F1E'
+  },
+  headerBadgeText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: 'bold'
+  },
   brandContainer: {
     flexDirection: 'row',
   },
@@ -515,21 +609,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   brandAccent: {
-    color: '#F59E0B', // Laranja
-  },
-  profileBtn: {},
-  avatarPlaceholder: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F59E0B',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
+    color: '#F59E0B',
   },
 
   // SCROLL
@@ -585,7 +665,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 8,
   },
@@ -724,7 +804,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // MENU MODAL
+  // MENU
   menuOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.8)',

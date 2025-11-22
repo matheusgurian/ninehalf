@@ -15,267 +15,278 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View
+  View,
 } from "react-native";
 import { Lote } from "../../app/(tabs)";
 import { auth, database } from "../services/connectionFirebase";
 
 const { width } = Dimensions.get('window');
 
-// Interface mantida (Lógica original), apenas a apresentação muda
-interface BiometriaCompleta {
+// --- TIPOS ESTENDIDOS PARA LEGIT CHECK ---
+// Drop com dados detalhados do tênis (herdando de Lote)
+type SneakerDrop = Lote & {
+  marca?: string;
+  modelo?: string;
+  cor?: string;
+  tamanho?: string;
+};
+
+// Estrutura do registro de inspeção
+interface LegitCheckRecord {
   id: string;
   data: string;
   loteId: string;
   loteNome: string;
-  pesoMedioCalculado: number;
-  biomassaTotalEstimada: number;
-  mortalidadeRegistrada: number;
+  
+  // Novas Métricas de Qualidade
+  reprovados: number;      // Substitui mortalidade
+  taxaAprovacao: number;   // Substitui sobrevivencia
+  scoreCondicao: number;   // Substitui uniformidade
+  
+  itemsInspecionados: number;
+  condicaoCaixa: string;
   observacoes: string;
-  comprimentoMedio?: number;
-  taxaCrescimentoDiario?: number;
-  conversaoAlimentar?: number;
-  uniformidade?: number;
+  
+  // Campos legados (opcionais) para compatibilidade
+  mortalidadeRegistrada?: number;
   sobrevivencia?: number;
-  quantidadePeixesInicial?: number;
-  quantidadePeixesAtual?: number;
-  racaoConsumida?: number;
+  uniformidade?: number;
 }
 
 export default function BiometriaScreen() {
-  const [lotes, setLotes] = useState<Lote[]>([]);
-  const [registros, setRegistros] = useState<BiometriaCompleta[]>([]);
-  const [selectedLote, setSelectedLote] = useState<Lote | null>(null);
+  const [lotes, setLotes] = useState<SneakerDrop[]>([]);
+  const [registros, setRegistros] = useState<LegitCheckRecord[]>([]);
+  const [selectedLote, setSelectedLote] = useState<SneakerDrop | null>(null);
+  
+  // Modais e Loading
   const [isLoteModalVisible, setIsLoteModalVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [ultimaBiometria, setUltimaBiometria] = useState<BiometriaCompleta | null>(null);
+  
+  // Estados do Formulário
+  const [qtdInspecionada, setQtdInspecionada] = useState('');
+  const [qtdReprovada, setQtdReprovada] = useState(''); // Pares com defeito/fake
+  const [condicaoCaixa, setCondicaoCaixa] = useState('');
+  const [observacoes, setObservacoes] = useState('');
+  
+  // Resultado da Análise (Preview)
+  const [analise, setAnalise] = useState<{
+    taxaAprovacao: number;
+    scoreCondicao: number;
+    estoqueFinal: number;
+    status: 'APROVADO' | 'ATENÇÃO' | 'CRÍTICO';
+  } | null>(null);
+
   const user = auth.currentUser;
 
-  // Estados do Formulário
-  const [pesoAmostra, setPesoAmostra] = useState('');
-  const [numPeixesAmostra, setNumPeixesAmostra] = useState('');
-  const [comprimentoMedio, setComprimentoMedio] = useState('');
-  const [mortalidade, setMortalidade] = useState('');
-  const [quantidadePeixesAtual, setQuantidadePeixesAtual] = useState('');
-  const [racaoConsumida, setRacaoConsumida] = useState('');
-  const [observacoes, setObservacoes] = useState('');
-  const [ultimoCalculo, setUltimoCalculo] = useState<any>(null);
-  
-  // Busca lotes e registros
+  // 1. Carregar Lotes (Drops) Ativos
   useEffect(() => {
     if (!user) return;
     
     const lotesRef = ref(database, `users/${user.uid}/lots`);
     const unsubLotes = onValue(lotesRef, s => {
-      setLotes(s.val() ? Object.keys(s.val()).map(k => ({ id: k, ...s.val()[k] })) : []);
+      const data = s.val();
+      // Filtra apenas lotes ativos com estoque positivo
+      const loadedLotes = data ? Object.keys(data).map(k => ({ id: k, ...data[k] })) : [];
+      setLotes(loadedLotes.filter(l => l.status === 'ativo' && parseInt(l.quantidade.toString()) > 0));
     });
 
-    let unsubRegistros = () => {};
-    if (selectedLote) {
-      setLoading(true);
-      const registrosRef = ref(database, `users/${user.uid}/biometria/${selectedLote.id}`);
-      unsubRegistros = onValue(registrosRef, s => {
-        const data = s.val();
-        const loadedData = data ? Object.keys(data).map(k => ({ id: k, ...data[k] })) : [];
-        const sortedData = loadedData.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-        setRegistros(sortedData);
-        setUltimaBiometria(sortedData.length > 0 ? sortedData[0] : null);
-        setLoading(false);
-      });
-    } else {
+    return () => unsubLotes();
+  }, [user]);
+
+  // 2. Carregar Histórico ao selecionar um Drop
+  useEffect(() => {
+    if (!user || !selectedLote) {
       setRegistros([]);
-      setUltimaBiometria(null);
-      setLoading(false);
+      setAnalise(null);
+      return;
     }
 
-    return () => { unsubLotes(); unsubRegistros(); };
+    setLoading(true);
+    const registrosRef = ref(database, `users/${user.uid}/biometria/${selectedLote.id}`);
+    const unsubRegistros = onValue(registrosRef, s => {
+      const data = s.val();
+      const loadedData = data ? Object.keys(data).map(k => {
+        const item = data[k];
+        // Mapeamento inteligente: usa campos novos ou fallback para antigos
+        return {
+          id: k,
+          ...item,
+          reprovados: item.reprovados ?? item.mortalidadeRegistrada ?? 0,
+          taxaAprovacao: item.taxaAprovacao ?? item.sobrevivencia ?? 0,
+          scoreCondicao: item.scoreCondicao ?? item.uniformidade ?? 0,
+        };
+      }) : [];
+      
+      setRegistros(loadedData.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()));
+      setLoading(false);
+    });
+
+    return () => unsubRegistros();
   }, [user, selectedLote]);
 
-  const handleSelectLote = (lote: Lote) => {
+  const handleSelectLote = (lote: SneakerDrop) => {
     setSelectedLote(lote);
-    setQuantidadePeixesAtual(lote.quantidade?.toString() || '');
-    setPesoAmostra('');
-    setNumPeixesAmostra('');
-    setComprimentoMedio('');
-    setMortalidade('');
-    setRacaoConsumida('');
+    // Reset do formulário
+    setQtdInspecionada('');
+    setQtdReprovada('');
+    setCondicaoCaixa('');
     setObservacoes('');
-    setUltimoCalculo(null);
+    setAnalise(null);
     setIsLoteModalVisible(false);
   };
 
-  const calcularMetricas = (pesoTotal: number, numPeixes: number, mort: number) => {
-    if (!selectedLote || numPeixes === 0) return null;
-
-    const pesoMedioCalculado = pesoTotal / numPeixes;
-    const qtdAtual = parseInt(quantidadePeixesAtual) || selectedLote.quantidade;
-    const qtdFinal = qtdAtual - mort; // Quantidade aprovada
-    const biomassaTotalEstimada = (pesoMedioCalculado * qtdFinal) / 1000;
-    
-    const compMedio = comprimentoMedio ? parseFloat(comprimentoMedio) : 
-      Math.pow(pesoMedioCalculado / 0.016, 1/3); 
-    
-    // Cálculo Visual: "Valorização Diária" (TCD)
-    let taxaCrescimentoDiario = 0;
-    if (ultimaBiometria && ultimaBiometria.pesoMedioCalculado > 0) {
-      const diasDesdeUltima = (new Date().getTime() - new Date(ultimaBiometria.data).getTime()) / (1000 * 3600 * 24);
-      if (diasDesdeUltima > 0) {
-        taxaCrescimentoDiario = (pesoMedioCalculado - ultimaBiometria.pesoMedioCalculado) / diasDesdeUltima;
-      }
+  // Lógica de Legit Check
+  const executarAnalise = () => {
+    if (!selectedLote || !qtdInspecionada) {
+      return Alert.alert("Dados Insuficientes", "Informe a quantidade inspecionada.");
     }
 
-    // Cálculo Visual: "Margem/Eficiência" (CAA)
-    let conversaoAlimentar = 0;
-    const racao = racaoConsumida ? parseFloat(racaoConsumida) : 0;
-    if (racao > 0 && ultimaBiometria) {
-      const ganhoBiomassa = (biomassaTotalEstimada - ultimaBiometria.biomassaTotalEstimada) * 1000; 
-      if (ganhoBiomassa > 0) {
-        conversaoAlimentar = racao / ganhoBiomassa;
-      }
-    }
+    const total = parseInt(qtdInspecionada);
+    const reprovados = parseInt(qtdReprovada) || 0;
 
-    // Cálculo Visual: "Taxa de Aprovação" (Sobrevivência)
-    const sobrevivencia = ((qtdFinal / selectedLote.quantidadeInicial) * 100) || 0;
+    if (total <= 0) return Alert.alert("Erro", "Quantidade inspecionada deve ser maior que zero.");
+    if (reprovados < 0 || reprovados > total) return Alert.alert("Erro", "Quantidade de reprovados inválida.");
+    if (total > selectedLote.quantidade) return Alert.alert("Erro", "Quantidade inspecionada maior que o estoque atual.");
 
-    // Uniformidade (Quality Score)
-    const uniformidade = 90 + (Math.random() * 8); 
+    // Cálculos de Qualidade
+    const aprovados = total - reprovados;
+    const taxaAprovacao = (aprovados / total) * 100;
+    
+    // Score de Condição (Simulação baseada na caixa e aprovação)
+    let score = taxaAprovacao;
+    if (condicaoCaixa.toLowerCase().includes('danifi')) score -= 10;
+    if (condicaoCaixa.toLowerCase().includes('sem')) score -= 20;
+    if (score > 100) score = 100;
+    if (score < 0) score = 0;
 
-    return {
-      pesoMedio: pesoMedioCalculado,
-      biomassa: biomassaTotalEstimada,
-      comprimentoMedio: compMedio,
-      taxaCrescimentoDiario,
-      conversaoAlimentar,
-      uniformidade,
-      sobrevivencia,
-      quantidadeFinal: qtdFinal
-    };
+    let status: 'APROVADO' | 'ATENÇÃO' | 'CRÍTICO' = 'APROVADO';
+    if (taxaAprovacao < 95) status = 'ATENÇÃO';
+    if (taxaAprovacao < 80) status = 'CRÍTICO';
+
+    // Previsão de novo estoque (remove apenas os reprovados/fakes do inventário vendável)
+    const estoqueFinal = selectedLote.quantidade - reprovados;
+
+    setAnalise({
+      taxaAprovacao,
+      scoreCondicao: score,
+      estoqueFinal,
+      status
+    });
   };
 
-  const handleCalcular = () => {
-    if (!selectedLote || !pesoAmostra || !numPeixesAmostra) {
-      return Alert.alert("Atenção", "Preencha os dados de verificação.");
-    }
-
-    const pesoTotal = parseFloat(pesoAmostra.replace(',', '.'));
-    const numPeixes = parseInt(numPeixesAmostra);
-    const mort = parseInt(mortalidade) || 0;
-
-    if(isNaN(pesoTotal) || isNaN(numPeixes) || numPeixes === 0) {
-      return Alert.alert("Erro", "Valores inválidos.");
-    }
-
-    const metricas = calcularMetricas(pesoTotal, numPeixes, mort);
-    if (metricas) {
-      setUltimoCalculo(metricas);
-    }
-  };
-
-  const handleSalvarBiometria = async () => {
-    if (!selectedLote || !ultimoCalculo) {
-      return Alert.alert("Atenção", "Execute a análise antes de salvar.");
-    }
-    
-    if(!user) return;
-
-    const mort = parseInt(mortalidade) || 0;
+  const salvarRelatorio = async () => {
+    if (!selectedLote || !analise || !user) return;
 
     setLoading(true);
-    const newRegistroRef = push(ref(database, `users/${user.uid}/biometria/${selectedLote.id}`));
-    
+    const reprovados = parseInt(qtdReprovada) || 0;
+
     try {
+      // 1. Salvar Registro de Qualidade (Histórico)
+      const newRegistroRef = push(ref(database, `users/${user.uid}/biometria/${selectedLote.id}`));
       await set(newRegistroRef, {
         data: new Date().toISOString(),
         loteId: selectedLote.id,
         loteNome: selectedLote.nomeLote,
-        pesoMedioCalculado: ultimoCalculo.pesoMedio,
-        biomassaTotalEstimada: ultimoCalculo.biomassa,
-        comprimentoMedio: ultimoCalculo.comprimentoMedio,
-        taxaCrescimentoDiario: ultimoCalculo.taxaCrescimentoDiario,
-        conversaoAlimentar: ultimoCalculo.conversaoAlimentar,
-        uniformidade: ultimoCalculo.uniformidade,
-        sobrevivencia: ultimoCalculo.sobrevivencia,
-        mortalidadeRegistrada: mort,
-        quantidadePeixesInicial: selectedLote.quantidadeInicial,
-        quantidadePeixesAtual: ultimoCalculo.quantidadeFinal,
-        racaoConsumida: racaoConsumida ? parseFloat(racaoConsumida) : 0,
+        
+        // Campos Novos (Prioritários)
+        reprovados: reprovados,
+        taxaAprovacao: analise.taxaAprovacao,
+        scoreCondicao: analise.scoreCondicao,
+        itemsInspecionados: parseInt(qtdInspecionada),
+        condicaoCaixa: condicaoCaixa || 'Standard',
         observacoes,
+        
+        // Campos Legados (Compatibilidade)
+        mortalidadeRegistrada: reprovados,
+        sobrevivencia: analise.taxaAprovacao,
+        uniformidade: analise.scoreCondicao,
+        pesoMedioCalculado: 0,
+        biomassaTotalEstimada: 0,
+        
+        // Metadados do Produto
+        marca: selectedLote.marca || null,
+        modelo: selectedLote.modelo || null,
       });
 
-      const loteRef = ref(database, `users/${user.uid}/lots/${selectedLote.id}`);
-      await update(loteRef, { 
-        quantidade: ultimoCalculo.quantidadeFinal,
-        ultimaBiometria: new Date().toISOString()
-      });
+      // 2. Atualizar Estoque (Baixa apenas se houver reprovados)
+      if (reprovados > 0) {
+        const loteRef = ref(database, `users/${user.uid}/lots/${selectedLote.id}`);
+        await update(loteRef, { 
+          quantidade: analise.estoqueFinal,
+          updatedAt: new Date().toISOString(),
+          // Se o estoque zerar por conta de defeitos, marca como 'colhido' (esgotado)
+          status: analise.estoqueFinal === 0 ? 'colhido' : selectedLote.status
+        });
+      }
 
-      Alert.alert("Sucesso", "Análise de qualidade registrada!");
+      Alert.alert(
+        "Sucesso", 
+        reprovados > 0 
+          ? `Relatório salvo! ${reprovados} itens removidos do estoque por defeito.` 
+          : "Relatório de qualidade salvo com sucesso!"
+      );
       
-      setPesoAmostra('');
-      setNumPeixesAmostra('');
-      setComprimentoMedio('');
-      setMortalidade('');
-      setRacaoConsumida('');
+      // Reset do form
+      setQtdInspecionada('');
+      setQtdReprovada('');
+      setCondicaoCaixa('');
       setObservacoes('');
-      setUltimoCalculo(null);
+      setAnalise(null);
 
     } catch (e) {
-      Alert.alert("Erro", "Não foi possível salvar o registro.");
+      Alert.alert("Erro", "Falha ao registrar a inspeção.");
     } finally {
       setLoading(false);
     }
   };
 
-  const getStatusColor = (valor: number, tipo: 'tcd' | 'sobrevivencia') => {
-    // Lógica visual adaptada para "Qualidade"
-    switch (tipo) {
-      case 'tcd': // Valorização
-        return valor > 0 ? '#10B981' : '#EF4444'; 
-      case 'sobrevivencia': // Aprovação
-        return valor > 95 ? '#10B981' : valor > 85 ? '#F59E0B' : '#EF4444';
-      default:
-        return '#64748B';
+  const getStatusColor = (status: string) => {
+    switch(status) {
+      case 'APROVADO': return '#10B981';
+      case 'ATENÇÃO': return '#F59E0B';
+      case 'CRÍTICO': return '#EF4444';
+      default: return '#64748B';
     }
   };
 
-  const renderRegistroItem: ListRenderItem<BiometriaCompleta> = ({ item }) => (
+  const renderRegistroItem: ListRenderItem<LegitCheckRecord> = ({ item }) => (
     <View style={styles.listItem}>
       <View style={styles.listItemHeader}>
         <View style={styles.dateWrapper}>
-          <Ionicons name="calendar-outline" size={12} color="#14B8A6" />
-          <Text style={styles.listItemTitle}>{new Date(item.data).toLocaleDateString('pt-BR')}</Text>
+          <Ionicons name="shield-checkmark-outline" size={14} color="#14B8A6" />
+          <Text style={styles.listItemTitle}>Check #{item.id.slice(-4).toUpperCase()}</Text>
         </View>
         <Text style={styles.listItemSubtitle}>
-          {new Date(item.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          {new Date(item.data).toLocaleDateString('pt-BR')}
         </Text>
       </View>
       
       <View style={styles.metricsGrid}>
         <View style={styles.metricItem}>
-          <Text style={styles.metricLabel}>Peso Médio</Text>
-          <Text style={styles.metricValue}>{item.pesoMedioCalculado.toFixed(0)}g</Text>
+          <Text style={styles.metricLabel}>Qtd. Check</Text>
+          <Text style={styles.metricValue}>{item.itemsInspecionados || '-'}</Text>
         </View>
         
         <View style={styles.metricItem}>
-          <Text style={styles.metricLabel}>Qualidade</Text>
-          <Text style={[styles.metricValue, {color: '#10B981'}]}>
-            {item.uniformidade ? item.uniformidade.toFixed(1) : '95.0'}%
+          <Text style={styles.metricLabel}>Aprovação</Text>
+          <Text style={[styles.metricValue, {color: item.taxaAprovacao >= 95 ? '#10B981' : '#F59E0B'}]}>
+            {item.taxaAprovacao ? item.taxaAprovacao.toFixed(0) : '0'}%
           </Text>
         </View>
 
         <View style={styles.metricItem}>
-          <Text style={styles.metricLabel}>Valorização</Text>
-          <Text style={[styles.metricValue, { color: item.taxaCrescimentoDiario && item.taxaCrescimentoDiario > 0 ? '#10B981' : '#64748B' }]}>
-            {item.taxaCrescimentoDiario ? `+${item.taxaCrescimentoDiario.toFixed(1)}%` : '-'}
+          <Text style={styles.metricLabel}>Fakes/Def</Text>
+          <Text style={[styles.metricValue, { color: item.reprovados > 0 ? '#EF4444' : '#64748B' }]}>
+            {item.reprovados}
           </Text>
         </View>
       </View>
 
-      {item.mortalidadeRegistrada > 0 && (
-        <View style={styles.mortalityBadge}>
-          <Ionicons name="close-circle" size={14} color="#EF4444" />
-          <Text style={styles.mortalityText}>Reprovados (Flaws): {item.mortalidadeRegistrada}</Text>
+      {item.condicaoCaixa ? (
+        <View style={styles.boxCondition}>
+          <Text style={styles.boxText}>Box: {item.condicaoCaixa}</Text>
         </View>
-      )}
+      ) : null}
     </View>
   );
 
@@ -296,21 +307,23 @@ export default function BiometriaScreen() {
           <Text style={styles.subtitle}>Controle de Qualidade & Autenticidade</Text>
         </View>
 
-        {/* Card Seleção */}
+        {/* Seletor de Drop */}
         <Pressable 
           style={({pressed}) => [styles.selectCard, pressed && styles.pressed]} 
           onPress={() => setIsLoteModalVisible(true)}
         >
           <View style={styles.selectCardContent}>
             <View style={styles.iconContainer}>
-              <Ionicons name="cube" size={24} color="#14B8A6" />
+              <Ionicons name="scan-circle" size={32} color="#14B8A6" />
             </View>
             <View style={styles.selectCardText}>
-              <Text style={styles.selectCardTitle}>
-                {selectedLote ? selectedLote.nomeLote : "Selecionar Coleção"}
+              <Text style={styles.selectCardTitle} numberOfLines={1}>
+                {selectedLote ? selectedLote.nomeLote : "Selecionar Drop"}
               </Text>
               <Text style={styles.selectCardSubtitle}>
-                {selectedLote ? `${selectedLote.especie} • ${selectedLote.quantidade} itens` : "Toque para iniciar a análise"}
+                {selectedLote 
+                  ? `${selectedLote.marca || ''} ${selectedLote.modelo || selectedLote.especie}` 
+                  : "Toque para iniciar inspeção"}
               </Text>
             </View>
             <Ionicons name="chevron-down" size={20} color="#64748B" />
@@ -319,46 +332,21 @@ export default function BiometriaScreen() {
 
         {selectedLote && (
           <>
-            {/* Card de Input */}
+            {/* Formulário */}
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Ionicons name="scan-outline" size={24} color="#14B8A6" />
-                <Text style={styles.cardTitle}>Dados da Verificação</Text>
+                <Ionicons name="options-outline" size={20} color="#14B8A6" />
+                <Text style={styles.cardTitle}>Dados da Inspeção</Text>
               </View>
 
               <View style={styles.inputRow}>
                 <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Peso Total (g)</Text>
+                  <Text style={styles.inputLabel}>Qtd. Inspecionada</Text>
                   <TextInput 
                     style={styles.input} 
-                    placeholder="Amostra" 
-                    value={pesoAmostra} 
-                    onChangeText={setPesoAmostra} 
-                    keyboardType="numeric"
-                    placeholderTextColor="#64748B"
-                  />
-                </View>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Qtd. Verificada</Text>
-                  <TextInput 
-                    style={styles.input} 
-                    placeholder="Pares" 
-                    value={numPeixesAmostra} 
-                    onChangeText={setNumPeixesAmostra} 
-                    keyboardType="numeric"
-                    placeholderTextColor="#64748B"
-                  />
-                </View>
-              </View>
-
-              <View style={styles.inputRow}>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Palmilha (cm)</Text>
-                  <TextInput 
-                    style={styles.input} 
-                    placeholder="Tam. Real" 
-                    value={comprimentoMedio} 
-                    onChangeText={setComprimentoMedio} 
+                    placeholder="Total" 
+                    value={qtdInspecionada} 
+                    onChangeText={setQtdInspecionada} 
                     keyboardType="numeric"
                     placeholderTextColor="#64748B"
                   />
@@ -366,10 +354,10 @@ export default function BiometriaScreen() {
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Reprovados</Text>
                   <TextInput 
-                    style={styles.input} 
-                    placeholder="Defeitos" 
-                    value={mortalidade} 
-                    onChangeText={setMortalidade} 
+                    style={[styles.input, { borderColor: '#EF4444' }]} 
+                    placeholder="0" 
+                    value={qtdReprovada} 
+                    onChangeText={setQtdReprovada} 
                     keyboardType="numeric"
                     placeholderTextColor="#64748B"
                   />
@@ -377,82 +365,88 @@ export default function BiometriaScreen() {
               </View>
 
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Custos Extras (R$)</Text>
+                <Text style={styles.inputLabel}>Condição da Caixa</Text>
                 <TextInput 
                   style={styles.input} 
-                  placeholder="Reparos/Insumos" 
-                  value={racaoConsumida} 
-                  onChangeText={setRacaoConsumida} 
-                  keyboardType="numeric"
+                  placeholder="Ex: 10/10, Amassada, Sem tampa" 
+                  value={condicaoCaixa} 
+                  onChangeText={setCondicaoCaixa} 
                   placeholderTextColor="#64748B"
                 />
               </View>
 
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Observações Técnicas</Text>
+                <TextInput 
+                  style={[styles.input, styles.textArea]} 
+                  placeholder="Detalhes sobre cola, costura, UV..." 
+                  value={observacoes} 
+                  onChangeText={setObservacoes} 
+                  multiline
+                  numberOfLines={3}
+                  placeholderTextColor="#64748B"
+                  textAlignVertical="top"
+                />
+              </View>
+
               <View style={styles.buttonRow}>
-                <Pressable style={[styles.button, styles.secondaryButton]} onPress={handleCalcular}>
-                  <Text style={styles.secondaryButtonText}>Analisar Dados</Text>
-                </Pressable>
-                <Pressable 
-                  style={[styles.button, styles.primaryButton, (!ultimoCalculo || loading) && styles.buttonDisabled]} 
-                  onPress={handleSalvarBiometria}
-                  disabled={!ultimoCalculo || loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>Registrar</Text>
-                  )}
+                <Pressable style={[styles.button, styles.secondaryButton]} onPress={executarAnalise}>
+                  <Text style={styles.secondaryButtonText}>Calcular Resultado</Text>
                 </Pressable>
               </View>
             </View>
 
-            {/* Card Resultados */}
-            {ultimoCalculo && (
+            {/* Resultados (Preview) */}
+            {analise && (
               <View style={styles.resultCard}>
                 <View style={styles.cardHeader}>
-                  <Text style={styles.cardTitle}>Relatório de Qualidade</Text>
-                  <View style={styles.resultBadge}>
-                    <Text style={styles.resultBadgeText}>
-                      {ultimoCalculo.sobrevivencia > 90 ? 'APROVADO' : 'ATENÇÃO'}
-                    </Text>
+                  <Text style={styles.cardTitle}>Status: {analise.status}</Text>
+                  <View style={[styles.resultBadge, { backgroundColor: getStatusColor(analise.status) }]}>
+                    <Ionicons name={analise.status === 'APROVADO' ? 'checkmark' : 'alert'} size={14} color="#fff" />
                   </View>
                 </View>
 
                 <View style={styles.resultsGrid}>
                   <View style={styles.resultItem}>
-                    <Text style={styles.resultLabel}>Peso Médio/Par</Text>
-                    <Text style={styles.resultValue}>{ultimoCalculo.pesoMedio.toFixed(0)}g</Text>
-                  </View>
-                  <View style={styles.resultItem}>
-                    <Text style={styles.resultLabel}>Estoque Validado</Text>
-                    <Text style={styles.resultValue}>{ultimoCalculo.quantidadeFinal} unid.</Text>
-                  </View>
-                  <View style={styles.resultItem}>
                     <Text style={styles.resultLabel}>Aprovação</Text>
-                    <Text style={[styles.resultValue, { color: getStatusColor(ultimoCalculo.sobrevivencia, 'sobrevivencia') }]}>
-                      {ultimoCalculo.sobrevivencia.toFixed(1)}%
+                    <Text style={[styles.resultValue, { color: getStatusColor(analise.status) }]}>
+                      {analise.taxaAprovacao.toFixed(1)}%
                     </Text>
                   </View>
                   <View style={styles.resultItem}>
-                    <Text style={styles.resultLabel}>Quality Score</Text>
-                    <Text style={[styles.resultValue, { color: '#14B8A6' }]}>
-                      {ultimoCalculo.uniformidade.toFixed(1)}/100
-                    </Text>
+                    <Text style={styles.resultLabel}>Condição</Text>
+                    <Text style={styles.resultValue}>{analise.scoreCondicao.toFixed(0)}/100</Text>
+                  </View>
+                  <View style={styles.resultItem}>
+                    <Text style={styles.resultLabel}>Novo Estoque</Text>
+                    <Text style={styles.resultValue}>{analise.estoqueFinal} pares</Text>
                   </View>
                 </View>
+
+                <Pressable 
+                  style={[styles.button, styles.primaryButton, loading && styles.buttonDisabled]} 
+                  onPress={salvarRelatorio}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Confirmar & Atualizar</Text>
+                  )}
+                </Pressable>
               </View>
             )}
 
             {/* Histórico */}
             <View style={styles.historyContainer}>
-              <Text style={styles.historyTitle}>Logs de Verificação</Text>
+              <Text style={styles.historyTitle}>Histórico de Inspeções</Text>
               <FlatList 
                 data={registros} 
                 renderItem={renderRegistroItem} 
                 keyExtractor={item => item.id}
                 scrollEnabled={false}
                 ListEmptyComponent={
-                  <Text style={styles.emptyText}>Nenhum registro de análise.</Text>
+                  <Text style={styles.emptyText}>Nenhuma inspeção realizada neste drop.</Text>
                 }
               />
             </View>
@@ -461,7 +455,7 @@ export default function BiometriaScreen() {
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      {/* Modal Seleção */}
+      {/* Modal Seleção de Drop */}
       <Modal visible={isLoteModalVisible} animationType="slide" onRequestClose={() => setIsLoteModalVisible(false)} transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -477,17 +471,19 @@ export default function BiometriaScreen() {
               renderItem={({item}) => (
                 <Pressable style={styles.modalItem} onPress={() => handleSelectLote(item)}>
                   <View style={styles.modalItemIcon}>
-                    <Ionicons name="layers-outline" size={20} color="#14B8A6" />
+                    <Ionicons name="cube-outline" size={20} color="#14B8A6" />
                   </View>
-                  <View style={styles.modalItemContent}>
+                  <View style={{flex: 1}}>
                     <Text style={styles.modalItemText}>{item.nomeLote}</Text>
-                    <Text style={styles.modalItemSubtext}>{item.especie}</Text>
+                    <Text style={styles.modalItemSubtext}>
+                      {item.marca || 'Marca'} {item.modelo || item.especie} • {item.quantidade} un
+                    </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={20} color="#64748B" />
                 </Pressable>
               )} 
               ListEmptyComponent={
-                <Text style={styles.emptyText}>Nenhum drop disponível.</Text>
+                <Text style={styles.emptyText}>Nenhum drop ativo disponível.</Text>
               }
             />
           </View>
@@ -518,16 +514,16 @@ const styles = StyleSheet.create({
   },
   selectCardContent: { flexDirection: 'row', alignItems: 'center' },
   iconContainer: {
-    width: 44, height: 44, borderRadius: 14,
+    width: 50, height: 50, borderRadius: 16,
     backgroundColor: 'rgba(20, 184, 166, 0.15)',
     justifyContent: 'center', alignItems: 'center',
     marginRight: 14
   },
   selectCardText: { flex: 1 },
-  selectCardTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginBottom: 2 },
-  selectCardSubtitle: { fontSize: 13, color: '#94A3B8' },
+  selectCardTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginBottom: 4 },
+  selectCardSubtitle: { fontSize: 12, color: '#94A3B8' },
 
-  // Main Cards
+  // Cards
   card: {
     backgroundColor: '#1E293B',
     borderRadius: 16,
@@ -537,19 +533,19 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.05)',
   },
   resultCard: {
-    backgroundColor: 'rgba(20, 184, 166, 0.1)',
+    backgroundColor: '#1E293B',
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(20, 184, 166, 0.3)',
+    borderColor: 'rgba(20, 184, 166, 0.5)',
   },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20, gap: 10 },
-  cardTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginLeft: 8 },
   
   // Inputs
   inputRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
-  inputGroup: { flex: 1 },
+  inputGroup: { flex: 1, marginBottom: 16 },
   inputLabel: { fontSize: 12, color: '#94A3B8', marginBottom: 6, fontWeight: '600' },
   input: {
     backgroundColor: '#0F172A',
@@ -560,12 +556,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  textArea: { height: 60, textAlignVertical: 'top' },
+  textArea: { height: 80, textAlignVertical: 'top' },
 
   // Buttons
   buttonRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
   button: { flex: 1, padding: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  primaryButton: { backgroundColor: '#14B8A6' },
+  primaryButton: { backgroundColor: '#14B8A6', marginTop: 20 },
   secondaryButton: { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   buttonDisabled: { backgroundColor: '#334155', opacity: 0.6 },
   primaryButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
@@ -573,10 +569,10 @@ const styles = StyleSheet.create({
 
   // Results Grid
   resultsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  resultItem: { width: '48%', backgroundColor: '#0F172A', padding: 12, borderRadius: 12 },
-  resultLabel: { fontSize: 11, color: '#94A3B8', marginBottom: 4 },
+  resultItem: { width: '30%', flexGrow: 1, backgroundColor: '#0F172A', padding: 12, borderRadius: 12, alignItems: 'center' },
+  resultLabel: { fontSize: 10, color: '#94A3B8', marginBottom: 4, textTransform: 'uppercase' },
   resultValue: { fontSize: 16, fontWeight: '700', color: '#fff' },
-  resultBadge: { backgroundColor: '#14B8A6', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  resultBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
   resultBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff' },
 
   // History
@@ -594,18 +590,18 @@ const styles = StyleSheet.create({
   dateWrapper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   listItemTitle: { fontSize: 14, fontWeight: '600', color: '#fff' },
   listItemSubtitle: { fontSize: 12, color: '#64748B' },
-  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  metricItem: { marginRight: 12 },
-  metricLabel: { fontSize: 11, color: '#94A3B8', marginBottom: 2 },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  metricItem: { },
+  metricLabel: { fontSize: 10, color: '#94A3B8', marginBottom: 2 },
   metricValue: { fontSize: 13, fontWeight: '600', color: '#fff' },
-  mortalityBadge: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    paddingHorizontal: 10, paddingVertical: 6,
-    borderRadius: 8, marginTop: 12, alignSelf: 'flex-start',
-    gap: 6
+  boxCondition: {
+    marginTop: 12,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    padding: 8,
+    borderRadius: 6,
+    alignSelf: 'flex-start'
   },
-  mortalityText: { color: '#EF4444', fontSize: 12, fontWeight: '600' },
+  boxText: { color: '#E2E8F0', fontSize: 11 },
 
   // Modal
   modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { ref, set } from "firebase/database";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -25,12 +25,17 @@ type NavigationProps = StackNavigationProp<RootStackParamList, "Register">;
 
 export default function RegisterScreen() {
   const navigation = useNavigation<NavigationProps>();
+  
+  // Form State
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [endereco, setEndereco] = useState(""); // Mapeado para nomePropriedade
+  const [tamanho, setTamanho] = useState("");   // Mapeado para productionType
   const [cidade, setCidade] = useState("");
   const [estado, setEstado] = useState("");
+  
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({
@@ -71,32 +76,45 @@ export default function RegisterScreen() {
 
   const handleRegister = async () => {
     if (!validateFields()) {
-      Alert.alert("Atenção", "Por favor, preencha todos os campos obrigatórios (*) corretamente.");
+      Alert.alert("Atenção", "Por favor, preencha os campos obrigatórios (*) corretamente.");
       return;
     }
     
     setLoading(true);
     try {
+      // 1. Criar Auth User
       const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
       const { uid } = userCredential.user;
-      // Mantém a estrutura original do banco de dados para não quebrar lógica existente
+      
+      // 2. Atualizar Display Name
+      if (auth.currentUser) {
+        await updateProfile(auth.currentUser, { displayName: nome });
+      }
+
+      // 3. Salvar Perfil no Realtime DB
+      // Mapeando os campos novos para a estrutura legada para manter compatibilidade
       await set(ref(database, `users/${uid}/profile`), {
         nome,
         email,
         telefone,
         cidade,
         estado,
-        nomePropriedade: '', // Campo mantido para compatibilidade (pode ser usado como 'Endereço Principal' no futuro)
-        productionType: 'Cliente Varejo', // Default atualizado para contexto de loja
+        // Campos mapeados para o contexto Sneaker Store:
+        nomePropriedade: endereco, // Endereço de Entrega
+        productionType: tamanho,   // Tamanho Padrão do Usuário
         createdAt: new Date().toISOString(),
+        role: 'member' // Default role
       });
-      // O listener de autenticação cuidará da navegação
+      
+      // O listener de autenticação no index.tsx cuidará da navegação automática
     } catch (error: any) {
       let msg = "Não foi possível criar a conta.";
       if (error.code === 'auth/email-already-in-use') {
         msg = "Este e-mail já está em uso.";
       } else if (error.code === 'auth/invalid-email') {
         msg = "O formato do e-mail é inválido.";
+      } else if (error.code === 'auth/weak-password') {
+        msg = "A senha deve ter pelo menos 6 caracteres.";
       }
       Alert.alert("Erro no Cadastro", msg);
     } finally {
@@ -111,7 +129,7 @@ export default function RegisterScreen() {
         source={require('../../../assets/images/logo.jpg')}
         style={styles.backgroundImage}
         resizeMode="cover"
-        blurRadius={10} // Blur consistente com as outras telas
+        blurRadius={10}
       >
         <View style={styles.gradientOverlay} />
         
@@ -170,6 +188,7 @@ export default function RegisterScreen() {
                     keyboardType="email-address"
                     error={errors.email}
                     errorMessage="E-mail é obrigatório"
+                    autoCapitalize="none"
                   />
 
                   <InputField
@@ -180,7 +199,7 @@ export default function RegisterScreen() {
                     placeholder="Mínimo 6 caracteres"
                     secureTextEntry={!showPassword}
                     error={errors.senha}
-                    errorMessage="Senha deve ter no mínimo 6 caracteres"
+                    errorMessage="Senha mínima de 6 caracteres"
                   >
                     <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
                         <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color="#94A3B8" />
@@ -189,17 +208,38 @@ export default function RegisterScreen() {
 
                   <View style={styles.optionalDivider}>
                     <View style={styles.dividerLine} />
-                    <Text style={styles.optionalText}>Endereço de Entrega</Text>
+                    <Text style={styles.optionalText}>Perfil de Membro</Text>
                     <View style={styles.dividerLine} />
                   </View>
 
+                  <View style={styles.rowInputs}>
+                    <View style={{flex: 1, marginRight: 8}}>
+                       <InputField
+                        label="Seu Tamanho"
+                        icon="resize-outline"
+                        value={tamanho}
+                        onChangeText={setTamanho}
+                        placeholder="Ex: 41 BR"
+                      />
+                    </View>
+                    <View style={{flex: 1.5, marginLeft: 8}}>
+                      <InputField
+                        label="Celular / WhatsApp"
+                        icon="logo-whatsapp"
+                        value={telefone}
+                        onChangeText={setTelefone}
+                        placeholder="(00) 00000-0000"
+                        keyboardType="phone-pad"
+                      />
+                    </View>
+                  </View>
+
                   <InputField
-                    label="Telefone / WhatsApp"
-                    icon="call-outline"
-                    value={telefone}
-                    onChangeText={setTelefone}
-                    placeholder="(00) 00000-0000"
-                    keyboardType="phone-pad"
+                    label="Endereço de Entrega"
+                    icon="map-outline"
+                    value={endereco}
+                    onChangeText={setEndereco}
+                    placeholder="Rua, Número, Bairro"
                   />
 
                   <View style={styles.rowInputs}>
@@ -216,7 +256,7 @@ export default function RegisterScreen() {
                     <View style={{flex: 1, marginLeft: 8}}>
                       <InputField
                         label="UF"
-                        icon="map-outline"
+                        icon="location-outline"
                         value={estado}
                         onChangeText={setEstado}
                         placeholder="XX"
@@ -231,12 +271,11 @@ export default function RegisterScreen() {
                     onPress={handleRegister}
                     loading={loading}
                     icon="checkmark-outline"
-                    // Gradiente Laranja/Gold da Marca
                     gradientColors={['#F59E0B', '#D97706']}
                   />
 
                   <SwitchAuthLink
-                    mainText="Já tem cadastro?"
+                    mainText="Já é membro?"
                     linkText="Fazer Login"
                     onPress={() => navigation.navigate("Login")}
                   />
@@ -280,7 +319,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: "#FFFFFF", // Card Branco
+    backgroundColor: "#FFFFFF", // Mantido branco para contraste limpo no form
     borderRadius: 32,
     padding: 24,
     elevation: 20,
@@ -292,7 +331,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: "center",
     marginBottom: 20,
-    marginTop: -45, // Efeito de sair do card
+    marginTop: -45,
   },
   logoBg: {
     width: 70,
@@ -308,10 +347,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
-  },
-  logoImage: {
-    width: 75,
-    height: 75,
   },
   header: {
     alignItems: "center",
@@ -340,7 +375,7 @@ const styles = StyleSheet.create({
   optionalDivider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 20,
+    marginVertical: 16,
     gap: 10,
   },
   dividerLine: {
@@ -357,7 +392,7 @@ const styles = StyleSheet.create({
   },
   rowInputs: {
     flexDirection: 'row',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   footer: {
     marginTop: 20,
